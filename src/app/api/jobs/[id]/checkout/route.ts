@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { proxyNoteUpdate } from "@/lib/acting-as";
 import { db } from "@/db";
 import { jobs, jobTypes, units } from "@/db/schema";
 import { haversineDistanceMeters } from "@/lib/geo";
@@ -76,6 +77,7 @@ export async function POST(
       checkOutLon: parsed.data.lon,
       checkOutDist: dist,
       status: "completed",
+      ...proxyNoteUpdate(session, job.notes, "打卡下班"),
       pay,
     })
     .where(eq(jobs.id, id));

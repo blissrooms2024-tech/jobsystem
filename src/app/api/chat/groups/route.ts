@@ -4,6 +4,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { chatGroups, chatGroupMembers, chatMessages } from "@/db/schema";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 import { requireRole } from "@/lib/api-auth";
 
 export async function GET() {
@@ -11,6 +12,8 @@ export async function GET() {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const memberships = await db
     .select({

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 import { db } from "@/db";
 import { leaves } from "@/db/schema";
 
@@ -12,6 +13,8 @@ export async function POST(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id } = await params;
   const [existing] = await db.select().from(leaves).where(eq(leaves.id, id)).limit(1);

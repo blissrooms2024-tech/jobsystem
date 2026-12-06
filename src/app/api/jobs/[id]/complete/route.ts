@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { proxyNoteUpdate } from "@/lib/acting-as";
 import { db } from "@/db";
 import { jobs, jobTypes, users } from "@/db/schema";
 import { assertWithinCheckinWindow, jobEndInstant } from "@/lib/job-timing";
@@ -152,6 +153,7 @@ export async function POST(
       checkOutLat: parsed.data.lat ?? null,
       checkOutLon: parsed.data.lon ?? null,
       status: "completed",
+      ...proxyNoteUpdate(session, job.notes, "提交"),
       pay,
       ...(parsed.data.postLink !== undefined ? { postLink: parsed.data.postLink.trim() || null } : {}),
     })

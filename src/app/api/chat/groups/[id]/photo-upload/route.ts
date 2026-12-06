@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 import { db } from "@/db";
 import { chatGroupMembers } from "@/db/schema";
 
@@ -13,6 +14,8 @@ export async function POST(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id } = await params;
   const [membership] = await db

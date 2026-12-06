@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { chatGroups, chatMessages } from "@/db/schema";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 
 const RECALL_WINDOW_MS = 5 * 60 * 1000;
 
@@ -14,6 +15,8 @@ export async function DELETE(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id, messageId } = await params;
   const [message] = await db
