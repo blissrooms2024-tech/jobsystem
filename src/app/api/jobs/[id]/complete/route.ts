@@ -9,6 +9,7 @@ import { assertWithinCheckinWindow, jobEndInstant } from "@/lib/job-timing";
 import { assertTrainingComplete } from "@/lib/courses";
 import { parsePhotos, requiredPhotoCount } from "@/lib/photos";
 import { LINK_RULE_FROM, countPaidLinks, linkJobPay } from "@/lib/posting-pay";
+import { cleanPostLinks, parsePostLinks, serializePostLinks } from "@/lib/post-links";
 
 const bodySchema = z.object({
   lat: z.number().optional(),
@@ -46,6 +47,18 @@ export async function POST(
   if (!job) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
+
+  // Links are normally saved beforehand via the job page's link editor; a
+  // link sent with the submit request (older clients) is added to them.
+  const { links: extraLinks, invalid: invalidLink } = cleanPostLinks(
+    parsePostLinks(parsed.data.postLink),
+  );
+  if (invalidLink) {
+    return NextResponse.json({ error: `链接格式不正确 Invalid link: ${invalidLink}` }, { status: 400 });
+  }
+  const mergedPostLink = serializePostLinks([
+    ...new Set([...parsePostLinks(job.postLink), ...extraLinks]),
+  ]);
 
   const jobType = job.jobTypeId
     ? (await db.select().from(jobTypes).where(eq(jobTypes.id, job.jobTypeId)).limit(1))[0]
@@ -115,7 +128,14 @@ export async function POST(
       }
     }
 
-    if (jobType?.requiresPostLink && !(job.postLink || parsed.data.postLink)?.trim()) {
+    if (!job.project?.trim()) {
+      return NextResponse.json(
+        { error: "请先选择项目 Please choose the project first" },
+        { status: 400 },
+      );
+    }
+
+    if (jobType?.requiresPostLink && parsePostLinks(mergedPostLink).length === 0) {
       return NextResponse.json(
         { error: "请先填写帖子链接 Please enter the post link first" },
         { status: 400 },
@@ -124,7 +144,7 @@ export async function POST(
     if (
       jobType?.requiresPostLink &&
       job.schedDate >= LINK_RULE_FROM &&
-      countPaidLinks(parsed.data.postLink ?? job.postLink) === 0
+      countPaidLinks(mergedPostLink) === 0
     ) {
       return NextResponse.json(
         { error: "链接格式不对，请贴完整的帖子链接 (https://...) Please paste valid post links" },
@@ -139,7 +159,7 @@ export async function POST(
   }
   // Mudah/iBilik: RM1 per different link, max 5 (see src/lib/posting-pay.ts).
   if (jobType?.requiresPostLink && job.schedDate >= LINK_RULE_FROM) {
-    pay = linkJobPay(parsed.data.postLink ?? job.postLink, job.schedDate).toFixed(2);
+    pay = linkJobPay(mergedPostLink, job.schedDate).toFixed(2);
   }
 
   const now = new Date();
@@ -155,7 +175,7 @@ export async function POST(
       status: "completed",
       ...proxyNoteUpdate(session, job.notes, "提交"),
       pay,
-      ...(parsed.data.postLink !== undefined ? { postLink: parsed.data.postLink.trim() || null } : {}),
+      postLink: mergedPostLink,
     })
     .where(eq(jobs.id, id));
 

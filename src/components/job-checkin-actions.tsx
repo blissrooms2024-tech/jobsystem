@@ -3,8 +3,6 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bi } from "@/components/bi";
-import { biText } from "@/lib/lang";
-import { LINK_MAX, LINK_PAY, countPaidLinks, splitPostLinks } from "@/lib/posting-pay";
 
 function getLocation(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -33,7 +31,8 @@ export function JobCheckinActions({
   requiredPhotos,
   trainingIncomplete,
   requiresPostLink,
-  initialPostLink,
+  hasPostLink,
+  hasProject,
 }: {
   jobId: string;
   needCheckin: boolean;
@@ -42,18 +41,11 @@ export function JobCheckinActions({
   requiredPhotos: number;
   trainingIncomplete?: boolean;
   requiresPostLink?: boolean;
-  initialPostLink?: string | null;
+  hasPostLink?: boolean;
+  hasProject?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  // Mudah/iBilik: up to 5 separate link boxes, stored one link per line.
-  const [linkInputs, setLinkInputs] = useState<string[]>(() => {
-    const existing = splitPostLinks(initialPostLink);
-    return Array.from({ length: LINK_MAX }, (_, i) => existing[i] ?? "");
-  });
-  const postLink = linkInputs.map((l) => l.trim()).filter(Boolean).join("\n");
-  const paidLinks = countPaidLinks(postLink);
-  const filledLinks = linkInputs.filter((l) => l.trim()).length;
   const router = useRouter();
 
   const call = (path: string, includeLocation: boolean, extra?: Record<string, string>) => {
@@ -127,37 +119,21 @@ export function JobCheckinActions({
         </div>
       ) : (
         <div className="space-y-2">
-          {requiresPostLink ? (
-            <div className="space-y-1 text-sm">
-              <span className="font-medium text-neutral-700">
-                <Bi zh={`帖子链接（最多 ${LINK_MAX} 个不同的链接）`} en={`Post links (up to ${LINK_MAX} different links)`} /> *
-              </span>
-              {linkInputs.map((value, i) => (
-                <input
-                  key={i}
-                  type="url"
-                  inputMode="url"
-                  value={value}
-                  onChange={(e) =>
-                    setLinkInputs((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
-                  }
-                  placeholder={`${i + 1}. ${biText("粘贴帖子链接", "Paste post link")}`}
-                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
-                />
-              ))}
-              <p className={paidLinks < filledLinks ? "text-xs text-amber-700" : "text-xs text-neutral-500"}>
-                <Bi
-                  zh={`${paidLinks} 个不同的链接 = RM${paidLinks * LINK_PAY}`}
-                  en={`${paidLinks} different link(s) = RM${paidLinks * LINK_PAY}`}
-                />
-                {paidLinks < filledLinks ? (
-                  <>
-                    {" · "}
-                    <Bi zh="有重复或格式不对的链接，不会计算" en="Repeated or invalid links don't count" />
-                  </>
-                ) : null}
-              </p>
-            </div>
+          {!hasProject ? (
+            <p className="text-xs text-neutral-500">
+              <Bi
+                zh="请先在上面「项目」选择项目才能提交"
+                en="Choose the project under “Project” above before submitting"
+              />
+            </p>
+          ) : null}
+          {requiresPostLink && !hasPostLink ? (
+            <p className="text-xs text-neutral-500">
+              <Bi
+                zh="请先在上面「帖子链接」保存至少一个链接才能提交"
+                en="Save at least one link under “Post links” above before submitting"
+              />
+            </p>
           ) : null}
           <button
             type="button"
@@ -165,9 +141,10 @@ export function JobCheckinActions({
               isPending ||
               photoCount < requiredPhotos ||
               trainingIncomplete ||
-              (requiresPostLink && paidLinks === 0)
+              !hasProject ||
+              (requiresPostLink && !hasPostLink)
             }
-            onClick={() => call("complete", true, requiresPostLink ? { postLink } : undefined)}
+            onClick={() => call("complete", true)}
             className="rounded-md bg-purple-700 hover:bg-purple-800 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             <Bi zh="提交" en="Submit" />
