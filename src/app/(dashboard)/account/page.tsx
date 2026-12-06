@@ -20,7 +20,7 @@ export default async function AccountPage() {
         </h1>
         <p className="text-sm text-neutral-500">{user.name} · {user.username}</p>
       </div>
-      {user.mustChangePassword ? (
+      {me?.mustChangePassword ? (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <Bi zh="请先修改初始密码" en="Please change your temporary password." />
         </p>
