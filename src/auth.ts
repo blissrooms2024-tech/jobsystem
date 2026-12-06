@@ -12,9 +12,20 @@ const SWITCH_ROLES = new Set<string>(["boss", "admin"]);
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 
-/** Sign-in refused because the account is locked (login page says so). */
+// Sign-in refusals the login page explains (see app/login/actions.ts):
+// "locked_<minutes left>" or "wrong_<tries left>". An unknown username gets
+// the plain CredentialsSignin.
 class AccountLocked extends CredentialsSignin {
-  code = "locked";
+  constructor(until: Date) {
+    super();
+    this.code = `locked_${Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60000))}`;
+  }
+}
+class WrongPassword extends CredentialsSignin {
+  constructor(triesLeft: number) {
+    super();
+    this.code = `wrong_${triesLeft}`;
+  }
 }
 
 export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
@@ -44,7 +55,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
 
         // 5 wrong passwords in a row locks the account for 15 minutes.
         if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-          throw new AccountLocked();
+          throw new AccountLocked(user.lockedUntil);
         }
         // A lock that has run out gives a fresh 5 tries, not just one.
         const priorFails = user.lockedUntil ? 0 : user.failedLoginAttempts;
@@ -52,16 +63,13 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) {
           const attempts = priorFails + 1;
-          const lock = attempts >= MAX_FAILED_ATTEMPTS;
+          const lockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + LOCKOUT_MS) : null;
           await db
             .update(users)
-            .set({
-              failedLoginAttempts: attempts,
-              lockedUntil: lock ? new Date(Date.now() + LOCKOUT_MS) : null,
-            })
+            .set({ failedLoginAttempts: attempts, lockedUntil })
             .where(eq(users.id, user.id));
-          if (lock) throw new AccountLocked();
-          return null;
+          if (lockedUntil) throw new AccountLocked(lockedUntil);
+          throw new WrongPassword(MAX_FAILED_ATTEMPTS - attempts);
         }
 
         // A password that doesn't meet the rule (8+ characters, letters and
