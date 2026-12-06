@@ -1,15 +1,32 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import type { Role, ViewMode } from "@/types/next-auth";
+import { passwordProblem } from "@/lib/password-rule";
 
 const SWITCH_ROLES = new Set<string>(["boss", "admin"]);
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
+
+// Sign-in refusals the login page explains (see app/login/actions.ts):
+// "locked_<minutes left>" or "wrong_<tries left>". An unknown username gets
+// the plain CredentialsSignin.
+class AccountLocked extends CredentialsSignin {
+  constructor(until: Date) {
+    super();
+    this.code = `locked_${Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60000))}`;
+  }
+}
+class WrongPassword extends CredentialsSignin {
+  constructor(triesLeft: number) {
+    super();
+    this.code = `wrong_${triesLeft}`;
+  }
+}
 
 export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   session: { strategy: "jwt" },
@@ -36,27 +53,38 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
 
         if (!user || !user.active) return null;
 
+        // 5 wrong passwords in a row locks the account for 15 minutes.
         if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-          return null;
+          throw new AccountLocked(user.lockedUntil);
         }
+        // A lock that has run out gives a fresh 5 tries, not just one.
+        const priorFails = user.lockedUntil ? 0 : user.failedLoginAttempts;
 
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) {
-          const attempts = user.failedLoginAttempts + 1;
+          const attempts = priorFails + 1;
+          const lockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + LOCKOUT_MS) : null;
           await db
             .update(users)
-            .set({
-              failedLoginAttempts: attempts,
-              lockedUntil: attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + LOCKOUT_MS) : null,
-            })
+            .set({ failedLoginAttempts: attempts, lockedUntil })
             .where(eq(users.id, user.id));
-          return null;
+          if (lockedUntil) throw new AccountLocked(lockedUntil);
+          throw new WrongPassword(MAX_FAILED_ATTEMPTS - attempts);
         }
 
-        if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+        // A password that doesn't meet the rule (8+ characters, letters and
+        // numbers) must be changed before the system can be used. Only
+        // checkable here, where the plain password is known.
+        const mustChangePassword = user.mustChangePassword || passwordProblem(password) !== null;
+
+        if (
+          user.failedLoginAttempts > 0 ||
+          user.lockedUntil ||
+          mustChangePassword !== user.mustChangePassword
+        ) {
           await db
             .update(users)
-            .set({ failedLoginAttempts: 0, lockedUntil: null })
+            .set({ failedLoginAttempts: 0, lockedUntil: null, mustChangePassword })
             .where(eq(users.id, user.id));
         }
 
@@ -65,7 +93,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
           name: user.name,
           username: user.username,
           role: user.role,
-          mustChangePassword: user.mustChangePassword,
+          mustChangePassword,
         };
       },
     }),

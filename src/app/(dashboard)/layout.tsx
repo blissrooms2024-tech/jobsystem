@@ -15,6 +15,8 @@ import { MyProfileForm } from "@/components/my-profile-form";
 import { Bi } from "@/components/bi";
 import { ViewModePicker } from "@/components/view-mode-picker";
 import { SignOutButton } from "@/components/sign-out-button";
+import { ChangePasswordForm } from "@/components/change-password-form";
+import { PASSWORD_RULE } from "@/lib/password-rule";
 
 export default async function DashboardLayout({
   children,
@@ -55,6 +57,16 @@ export default async function DashboardLayout({
     : [];
   const actingAs = canSwitchView && user.viewMode === "as_agent" && user.id !== user.realUserId;
   const blockForIncompleteProfile = gateApplies && !profileComplete && !onAccountPage;
+  // Password that doesn't meet the rule (flagged at login, see auth.ts) or a
+  // temp password: nothing else works until it's changed. Read from the
+  // database for the real logged-in account, so it clears the moment the
+  // password is changed, and a boss/admin inside an agent's account is
+  // judged on their own password.
+  const realMe =
+    user.realUserId && user.realUserId !== user.id
+      ? (await db.select({ mustChangePassword: users.mustChangePassword }).from(users).where(eq(users.id, user.realUserId)).limit(1))[0]
+      : me;
+  const blockForPassword = !!realMe?.mustChangePassword;
 
   const today = myToday();
   const activeNotices = await db
@@ -124,19 +136,35 @@ export default async function DashboardLayout({
             />
           </div>
         ) : null}
-        {user.mustChangePassword ? (
-          <a
-            href="/account"
-            className="block bg-amber-50 px-4 py-2 text-center text-sm text-amber-800 hover:bg-amber-100 sm:px-6"
-          >
-            <Bi zh="请先修改初始密码" en="Please change your temporary password" /> →
-          </a>
-        ) : null}
         {/* Extra bottom padding on desktop so the floating chat launcher
             (fixed bottom-right) never sits on top of the last row's action
             buttons in a long table. */}
         <main className="min-w-0 flex-1 overflow-x-hidden p-4 pb-6 sm:p-6 sm:pb-24">
-          {blockForIncompleteProfile ? (
+          {blockForPassword ? (
+            <div className="max-w-2xl space-y-4">
+              <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <Bi
+                  zh={`为了户口安全，请先改密码才能继续使用系统。新密码要${PASSWORD_RULE.zh}。`}
+                  en={`For account security, please change your password before using the system. New password: ${PASSWORD_RULE.en.toLowerCase()}.`}
+                />
+              </div>
+              {actingAs ? (
+                <p className="text-sm text-neutral-700">
+                  <Bi
+                    zh="请先用右上角「切换身份」换回 Admin，再改密码。"
+                    en="Use “Switch identity” at the top right to go back to Admin first, then change your password."
+                  />
+                </p>
+              ) : (
+                <>
+                  <h1 className="text-lg font-semibold">
+                    <Bi zh="修改密码" en="Change password" />
+                  </h1>
+                  <ChangePasswordForm />
+                </>
+              )}
+            </div>
+          ) : blockForIncompleteProfile ? (
             <div className="max-w-2xl space-y-4">
               <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 <Bi

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bi } from "@/components/bi";
+import { PASSWORD_MIN_LENGTH, PASSWORD_RULE } from "@/lib/password-rule";
 
 export function ChangePasswordForm() {
   const router = useRouter();
@@ -54,9 +55,12 @@ export function ChangePasswordForm() {
           type="password"
           name="newPassword"
           required
-          minLength={6}
+          minLength={PASSWORD_MIN_LENGTH}
           className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
         />
+        <p className="text-xs text-neutral-500">
+          <Bi zh={PASSWORD_RULE.zh} en={PASSWORD_RULE.en} />
+        </p>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {ok ? (
