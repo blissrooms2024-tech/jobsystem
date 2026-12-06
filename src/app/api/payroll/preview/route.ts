@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { jobTypes, jobs, payroll, users } from "@/db/schema";
 import { requireRole } from "@/lib/api-auth";
-import { computePostingPay, isFbJobType, postingPayNote, type PostingJob } from "@/lib/posting-pay";
+import { computePostingPay, isFbJobType, postingPayNote, postingPayNoteEn, type PostingJob } from "@/lib/posting-pay";
 
 const querySchema = z.object({
   periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -108,6 +108,7 @@ export async function GET(request: Request) {
       // Live breakdown (even when a saved payslip exists) so admin can see
       // if the saved numbers are out of date.
       postingBreakdown: live?.hasPostingJobs ? postingPayNote(live) : null,
+      postingBreakdownEn: live?.hasPostingJobs ? postingPayNoteEn(live) : null,
       payrollId: saved?.id ?? null,
       payrollCode: saved?.payrollCode ?? null,
       status: saved?.status ?? null,

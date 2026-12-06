@@ -94,9 +94,23 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         token.actAsRole = undefined;
       }
       if (trigger === "update" && session && typeof session === "object") {
-        const realRole = (token.realRole ?? token.role) as string;
         const wanted = (session as { viewMode?: unknown }).viewMode;
-        if (SWITCH_ROLES.has(realRole)) {
+        // Re-check the real logged-in account on every switch, not just the
+        // role remembered from sign-in (it may have been changed/disabled).
+        const [me] = await db
+          .select({ role: users.role, active: users.active })
+          .from(users)
+          .where(eq(users.id, token.userId as string))
+          .limit(1);
+        const realRole = me?.active ? me.role : null;
+        if (realRole) token.realRole = realRole as Role;
+        if (!realRole || !SWITCH_ROLES.has(realRole)) {
+          // No longer boss/admin: drop any view back to their own account.
+          token.viewMode = undefined;
+          token.actAsUserId = undefined;
+          token.actAsName = undefined;
+          token.actAsRole = undefined;
+        } else {
           if (wanted === "admin" || wanted === "self_agent") {
             token.viewMode = wanted;
             token.actAsUserId = undefined;

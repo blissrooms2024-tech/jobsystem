@@ -22,7 +22,7 @@ export const LINK_RULE_FROM = "2026-12-01";
 export const LEGACY_LINK_JOB_PAY = 5;
 
 export function isFbJobType(typeName: string | null | undefined, title?: string | null): boolean {
-  const re = /(^|[^a-z])fb([^a-z]|$)|facebook/i;
+  const re = /fb|facebook/i;
   if (typeName) return re.test(typeName);
   return !!title && re.test(title);
 }
@@ -213,9 +213,27 @@ export function postingPayNote(p: PostingPay): string {
     );
   }
   if (p.linkJobs > 0) {
-    parts.push(`Mudah/iBilik ${p.linkJobs}单 ${p.links}个link RM${p.linkPay}`);
+    parts.push(`Mudah/iBilik ${p.linkJobs}单${p.links > 0 ? ` ${p.links}个link` : ""} RM${p.linkPay}`);
   }
   if (p.otherJobs > 0) parts.push(`其他 ${p.otherJobs}单 RM${p.otherPay}`);
   if (p.fbDays > 0) parts.push(`全周Bonus ${p.fullWeeks}周 RM${p.weekBonus}（津贴）`);
+  return parts.join(" · ");
+}
+
+/** English version of postingPayNote, for the payroll page in English mode. */
+export function postingPayNoteEn(p: PostingPay): string {
+  const parts: string[] = [];
+  if (p.fbDays > 0) {
+    parts.push(
+      p.fbFlat
+        ? `FB ${p.fbDays} days (${FB_FLAT_MIN_DAYS}+ days) RM${FB_MONTHLY_FLAT}`
+        : `FB ${p.fbDays} days × RM${FB_DAILY_PAY} = RM${p.fbPay}`,
+    );
+  }
+  if (p.linkJobs > 0) {
+    parts.push(`Mudah/iBilik ${p.linkJobs} jobs${p.links > 0 ? ` ${p.links} links` : ""} RM${p.linkPay}`);
+  }
+  if (p.otherJobs > 0) parts.push(`Other ${p.otherJobs} jobs RM${p.otherPay}`);
+  if (p.fbDays > 0) parts.push(`Full-week bonus ${p.fullWeeks} wk RM${p.weekBonus} (allowance)`);
   return parts.join(" · ");
 }

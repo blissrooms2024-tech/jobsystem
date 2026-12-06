@@ -32,6 +32,7 @@ type Row = {
   issuedDate: string | null;
   periodType: string;
   postingBreakdown: string | null;
+  postingBreakdownEn: string | null;
 };
 
 function nowStamp(): string {
@@ -392,8 +393,10 @@ function PayrollRow({
 
       {row.postingBreakdown ? (
         <p className="mt-2 rounded-md bg-purple-50 px-2 py-1 text-xs text-purple-800">
-          <Bi zh="系统按 Posting 规则计算：" en="Auto-calculated (posting rules): " />
-          {row.postingBreakdown}
+          <Bi
+            zh={`系统按 Posting 规则计算：${row.postingBreakdown}`}
+            en={`Auto-calculated (posting rules): ${row.postingBreakdownEn ?? row.postingBreakdown}`}
+          />
         </p>
       ) : null}
 
