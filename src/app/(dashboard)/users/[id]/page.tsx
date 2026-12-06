@@ -39,6 +39,7 @@ export default async function UserDetailPage({
         <UserProfileForm
           userId={user.id}
           name={user.name}
+          username={user.username}
           staffId={user.staffId}
           phone={user.phone}
           staffType={user.staffType}

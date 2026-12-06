@@ -5,12 +5,20 @@ import { db } from "@/db";
 import { chatGroups, payroll, users } from "@/db/schema";
 import { requireRole } from "@/lib/api-auth";
 import { bilingualError } from "@/lib/api-error";
+import { USERNAME_TAKEN_ERROR, usernameTaken } from "@/lib/usernames";
 
 const bodySchema = z.object({
   active: z.boolean().optional(),
   role: z.enum(["boss", "admin", "supervisor", "employee"]).optional(),
   payRate: z.coerce.number().nonnegative().optional(),
   name: z.string().min(1).optional(),
+  username: z
+    .string()
+    .trim()
+    .min(3, "用户名至少 3 个字 Username must be at least 3 characters")
+    .max(100)
+    .regex(/^\S+$/,"用户名不能有空格 Username can't contain spaces")
+    .optional(),
   staffId: z.string().optional(),
   phone: z.string().optional(),
   staffType: z.string().nullable().optional(),
@@ -46,6 +54,10 @@ export async function PATCH(
   // measures from lastSeenAt/createdAt) sees the same stale timestamp and
   // deactivates them again on its very next run before they get a chance
   // to log back in.
+  if (data.username !== undefined && (await usernameTaken(data.username, id))) {
+    return NextResponse.json({ error: USERNAME_TAKEN_ERROR }, { status: 409 });
+  }
+
   let reactivating = false;
   if (data.active === true) {
     const [existing] = await db.select({ active: users.active }).from(users).where(eq(users.id, id)).limit(1);
@@ -60,6 +72,7 @@ export async function PATCH(
       ...(data.role !== undefined ? { role: data.role } : {}),
       ...(data.payRate !== undefined ? { payRate: data.payRate.toFixed(2) } : {}),
       ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.username !== undefined ? { username: data.username } : {}),
       ...(data.staffId !== undefined ? { staffId: data.staffId || null } : {}),
       ...(data.phone !== undefined ? { phone: data.phone || null } : {}),
       ...(data.staffType !== undefined ? { staffType: data.staffType } : {}),

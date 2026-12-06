@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import type { Role, ViewMode } from "@/types/next-auth";
 import { passwordProblem } from "@/lib/password-rule";
+import { usernameEquals } from "@/lib/usernames";
 
 const SWITCH_ROLES = new Set<string>(["boss", "admin"]);
 
@@ -45,11 +46,12 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
           return null;
         }
 
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.username, username.trim()))
-          .limit(1);
+        const candidates = await db.select().from(users).where(usernameEquals(username)).limit(2);
+        // Old accounts could differ only by case: then require the exact spelling.
+        const user =
+          candidates.length === 1
+            ? candidates[0]
+            : candidates.find((u) => u.username === username.trim());
 
         if (!user || !user.active) return null;
 

@@ -10,6 +10,7 @@ type UnitOption = { id: string; unitName: string };
 type Props = {
   userId: string;
   name: string;
+  username: string;
   staffId: string | null;
   phone: string | null;
   staffType: string | null;
@@ -43,6 +44,7 @@ export function UserProfileForm(props: Props) {
         startTransition(async () => {
           const payload = {
             name: String(formData.get("name") || ""),
+            username: String(formData.get("username") || "").trim(),
             staffId: String(formData.get("staffId") || ""),
             phone: String(formData.get("phone") || ""),
             staffType: String(formData.get("staffType") || "") || null,
@@ -64,7 +66,8 @@ export function UserProfileForm(props: Props) {
             body: JSON.stringify(payload),
           });
           if (!res.ok) {
-            setError(<Bi zh="保存失败" en="Failed to save" />);
+            const data = await res.json().catch(() => ({}));
+            setError(typeof data.error === "string" ? data.error : <Bi zh="保存失败" en="Failed to save" />);
             return;
           }
           setSaved(true);
@@ -75,6 +78,25 @@ export function UserProfileForm(props: Props) {
       <label className="col-span-2 space-y-1 text-sm sm:col-span-1">
         <span className="font-medium"><Bi zh="姓名" en="Name" /></span>
         <input name="name" defaultValue={props.name} required className="input" />
+      </label>
+      <label className="col-span-2 space-y-1 text-sm sm:col-span-1">
+        <span className="font-medium"><Bi zh="登入用户名" en="Login username" /></span>
+        <input
+          name="username"
+          defaultValue={props.username}
+          required
+          minLength={3}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="input"
+        />
+        <span className="block text-xs text-neutral-500">
+          <Bi
+            zh="改了以后，这个人要用新的用户名登入（密码不变，大小写不拘）"
+            en="After a change they log in with the new username (same password, any letter case)"
+          />
+        </span>
       </label>
       <label className="col-span-2 space-y-1 text-sm sm:col-span-1">
         <span className="font-medium"><Bi zh="员工编号" en="Staff ID" /></span>
