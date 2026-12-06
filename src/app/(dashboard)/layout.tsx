@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { and, eq, lte, or, gte, isNull } from "drizzle-orm";
+import { and, eq, lte, or, gte, isNull, inArray } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { notices, users } from "@/db/schema";
@@ -13,6 +13,7 @@ import { ChatWidget } from "@/components/chat-widget";
 import { NoticePopup } from "@/components/notice-popup";
 import { MyProfileForm } from "@/components/my-profile-form";
 import { Bi } from "@/components/bi";
+import { ViewModePicker } from "@/components/view-mode-picker";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function DashboardLayout({
@@ -37,7 +38,22 @@ export default async function DashboardLayout({
   // Boss/admin accounts predate this gate and run the system for everyone
   // else — never lock them out of their own dashboard over a missing bank
   // account field. This is aimed at onboarding new staff.
-  const gateApplies = user.role === "employee" || user.role === "supervisor";
+  // Uses the real role, so a boss/admin viewing as an agent isn't gated.
+  const gateApplies = user.realRole === "employee" || user.realRole === "supervisor";
+  const canSwitchView = user.realRole === "boss" || user.realRole === "admin";
+  const switchableAgents = canSwitchView
+    ? (
+        await db
+          .select({ id: users.id, name: users.name, staffId: users.staffId, userCode: users.userCode, staffType: users.staffType })
+          .from(users)
+          .where(and(eq(users.active, true), inArray(users.role, ["employee", "supervisor"])))
+          .orderBy(users.staffId, users.userCode)
+      )
+        .map((u) => ({ id: u.id, label: `${u.staffId ?? u.userCode} · ${u.name}`, staffType: u.staffType }))
+        // Posting agents first — that's who this is mostly used for.
+        .sort((a, b) => Number(!/posting/i.test(a.staffType ?? "")) - Number(!/posting/i.test(b.staffType ?? "")))
+    : [];
+  const actingAs = canSwitchView && user.viewMode === "as_agent" && user.id !== user.realUserId;
   const blockForIncompleteProfile = gateApplies && !profileComplete && !onAccountPage;
 
   const today = myToday();
@@ -54,9 +70,14 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex min-h-screen">
-      <PresenceHeartbeat />
-      <ChatNotifier />
-      <ChatWidget currentUserId={user.id} />
+      {/* Inside someone else's account: no chat, and don't mark them online. */}
+      {actingAs ? null : (
+        <>
+          <PresenceHeartbeat />
+          <ChatNotifier />
+          <ChatWidget currentUserId={user.id} />
+        </>
+      )}
       <NoticePopup notices={activeNotices.map((n) => ({ id: n.id, title: n.title, content: n.content }))} />
       <aside className="hidden w-56 shrink-0 flex-col border-r border-purple-100 bg-purple-50/40 p-4 sm:flex">
         <div className="mb-6">
@@ -78,7 +99,16 @@ export default async function DashboardLayout({
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between bg-white px-4 py-3 sm:bg-purple-900 sm:px-6">
           <MobileNav role={user.role} />
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+            {canSwitchView ? (
+              <ViewModePicker
+                agents={switchableAgents}
+                currentMode={user.viewMode}
+                currentAgentId={user.viewMode === "as_agent" ? user.id : null}
+                realName={user.realName ?? user.name ?? ""}
+                openOnLoad={!user.viewMode}
+              />
+            ) : null}
             <LanguageToggle />
             <span className="text-sm text-neutral-600 sm:text-purple-100">
               {user.name} · <span className="uppercase">{user.role}</span>
@@ -86,6 +116,14 @@ export default async function DashboardLayout({
             <SignOutButton />
           </div>
         </header>
+        {actingAs ? (
+          <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900 sm:px-6">
+            <Bi
+              zh={`你现在代入 ${user.name} 的户口 — 你做的每一步都会记录是 ${user.realName ?? "Admin"} 代做的`}
+              en={`You're using ${user.name}'s account — every action is recorded as done by ${user.realName ?? "Admin"}`}
+            />
+          </div>
+        ) : null}
         {user.mustChangePassword ? (
           <a
             href="/account"

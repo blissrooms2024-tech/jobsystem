@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { leaves, users } from "@/db/schema";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 import { generateLeaveCode } from "@/lib/codes";
 import { insertWithNextCode } from "@/lib/sequence";
 import { sendMail } from "@/lib/mailer";
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const parsed = bodySchema.safeParse(await request.json());
   if (!parsed.success) {

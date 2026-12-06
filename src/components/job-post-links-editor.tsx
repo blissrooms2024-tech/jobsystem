@@ -5,6 +5,33 @@ import { useRouter } from "next/navigation";
 import { ExternalLink, Plus, X } from "lucide-react";
 import { Bi } from "@/components/bi";
 import { useLang } from "@/lib/use-lang";
+import { LINK_MAX, LINK_PAY, countPaidLinks, distinctPostLinks } from "@/lib/posting-pay";
+
+/** "X 个不同的链接 = RM X", plus a warning when some links won't count. */
+function LinkPayLine({ links }: { links: string[] }) {
+  const text = links.join("\n");
+  const filled = links.filter((l) => l.trim()).length;
+  const distinct = distinctPostLinks(text).length;
+  const paid = countPaidLinks(text);
+  const warn = distinct < filled;
+  return (
+    <p className={warn || distinct > LINK_MAX ? "text-xs text-amber-700" : "text-xs text-neutral-500"}>
+      <Bi zh={`${paid} 个不同的链接 = RM${paid * LINK_PAY}`} en={`${paid} different link(s) = RM${paid * LINK_PAY}`} />
+      {warn ? (
+        <>
+          {" · "}
+          <Bi zh="有重复或格式不对的链接，不会计算" en="Repeated or invalid links don't count" />
+        </>
+      ) : null}
+      {distinct > LINK_MAX ? (
+        <>
+          {" · "}
+          <Bi zh={`每张单最多算 ${LINK_MAX} 个`} en={`At most ${LINK_MAX} count per job`} />
+        </>
+      ) : null}
+    </p>
+  );
+}
 
 // Several link slots per job: Mudah and iBilik posts are approved on
 // different days, so the agent adds each link as it goes live and saves
@@ -27,7 +54,7 @@ export function JobPostLinksEditor({
   const [isPending, startTransition] = useTransition();
 
   const startEditing = () => {
-    setLinks(initialLinks.length > 0 ? [...initialLinks, ""] : ["", ""]);
+    setLinks(Array.from({ length: Math.max(LINK_MAX, initialLinks.length) }, (_, i) => initialLinks[i] ?? ""));
     setError(null);
     setEditing(true);
   };
@@ -74,6 +101,7 @@ export function JobPostLinksEditor({
             <Bi zh="尚未填写" en="Not yet submitted" />
           </p>
         )}
+        {initialLinks.length > 0 ? <LinkPayLine links={initialLinks} /> : null}
         {canEdit ? (
           <button
             type="button"
@@ -112,6 +140,8 @@ export function JobPostLinksEditor({
           </button>
         </div>
       ))}
+      <LinkPayLine links={links} />
+      {links.length < LINK_MAX ? (
       <button
         type="button"
         onClick={() => setLinks((prev) => [...prev, ""])}
@@ -119,6 +149,7 @@ export function JobPostLinksEditor({
       >
         <Plus size={13} /> <Bi zh="再加一个链接" en="Add another link" />
       </button>
+      ) : null}
       <div className="flex items-center gap-2">
         <button
           type="button"

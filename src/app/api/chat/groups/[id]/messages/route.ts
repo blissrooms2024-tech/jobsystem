@@ -4,6 +4,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { chatGroupMembers, chatMessages, users } from "@/db/schema";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 
 async function getMembership(groupId: string, userId: string) {
   const [membership] = await db
@@ -22,6 +23,8 @@ export async function GET(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id } = await params;
   const membership = await getMembership(id, session.user.id);
@@ -96,6 +99,8 @@ export async function POST(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id } = await params;
   if (!(await getMembership(id, session.user.id))) {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { proxyNoteUpdate } from "@/lib/acting-as";
 import { db } from "@/db";
 import { jobs, units } from "@/db/schema";
 import { haversineDistanceMeters } from "@/lib/geo";
@@ -99,6 +100,7 @@ export async function POST(
     .update(jobs)
     .set({
       status: "in_progress",
+      ...proxyNoteUpdate(session, job.notes, "打卡上班"),
       checkInTime: new Date(),
       checkInLat: parsed.data.lat,
       checkInLon: parsed.data.lon,

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { jobTypes, jobs, payroll, units, users } from "@/db/schema";
 import { requireRole } from "@/lib/api-auth";
 import { assertSchedulableDate } from "@/lib/job-timing";
+import { LINK_RULE_FROM, linkJobPay } from "@/lib/posting-pay";
 import { normalizeProject } from "@/lib/job-projects";
 import { cleanPostLinks, parsePostLinks, serializePostLinks } from "@/lib/post-links";
 
@@ -133,6 +134,20 @@ export async function PATCH(
       property = unit?.property ?? null;
     } else {
       property = null;
+    }
+  }
+
+  // Mudah/iBilik jobs: pay follows the number of different links (RM1 each,
+  // max 5) unless admin typed a pay by hand in this same edit.
+  if (data.pay === undefined && (postLink !== undefined || data.jobTypeId !== undefined || data.schedDate !== undefined)) {
+    const typeId = data.jobTypeId !== undefined ? data.jobTypeId : job.jobTypeId;
+    const schedDate = data.schedDate ?? job.schedDate;
+    if (typeId && schedDate >= LINK_RULE_FROM) {
+      const [jt] = await db.select().from(jobTypes).where(eq(jobTypes.id, typeId)).limit(1);
+      if (jt?.requiresPostLink) {
+        const link = postLink !== undefined ? postLink : job.postLink;
+        pay = linkJobPay(link, schedDate).toFixed(2);
+      }
     }
   }
 

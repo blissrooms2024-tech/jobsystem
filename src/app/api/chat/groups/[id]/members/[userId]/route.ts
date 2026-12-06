@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { chatGroups, chatGroupMembers } from "@/db/schema";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 
 export async function DELETE(
   _request: Request,
@@ -12,6 +13,8 @@ export async function DELETE(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id, userId } = await params;
   const [group] = await db.select().from(chatGroups).where(eq(chatGroups.id, id)).limit(1);

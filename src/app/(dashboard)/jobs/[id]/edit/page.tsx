@@ -54,7 +54,14 @@ export default async function EditJobPage({
             if (currentUser.role === "supervisor") {
               return u.id === currentUser.id || u.supervisorId === currentUser.id;
             }
-            return u.role === "employee" || u.role === "supervisor";
+            // Admin may assign to themselves (testing as Posting Agent); always
+            // keep the current assignee so saving doesn't silently drop them.
+            return (
+              u.role === "employee" ||
+              u.role === "supervisor" ||
+              u.id === currentUser.id ||
+              u.id === row.job.assignedTo
+            );
           })
           .map((u) => ({ id: u.id, label: `${u.staffId ?? u.userCode} · ${u.name}` }))}
         titleSuggestions={titleRows.map((t) => t.title)}

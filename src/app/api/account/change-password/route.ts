@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 
@@ -16,6 +17,8 @@ export async function POST(request: Request) {
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const parsed = bodySchema.safeParse(await request.json());
   if (!parsed.success) {

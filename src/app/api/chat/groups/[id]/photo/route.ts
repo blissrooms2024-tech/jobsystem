@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { get } from "@vercel/blob";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 import { db } from "@/db";
 import { chatGroupMembers, chatMessages } from "@/db/schema";
 
@@ -18,6 +19,8 @@ export async function GET(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id } = await params;
   const url = new URL(request.url).searchParams.get("url");

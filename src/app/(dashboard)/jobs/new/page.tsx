@@ -33,7 +33,9 @@ export default async function NewJobPage() {
             if (session!.user.role === "supervisor") {
               return u.id === session!.user.id || u.supervisorId === session!.user.id;
             }
-            return u.role === "employee" || u.role === "supervisor";
+            // Admin may also assign a job to themselves, to test the agent
+            // screens from "自己当 Posting Agent".
+            return u.role === "employee" || u.role === "supervisor" || u.id === session!.user.id;
           })
           .map((u) => ({ id: u.id, label: `${u.staffId ?? u.userCode} · ${u.name}` }))}
         titleSuggestions={titleRows.map((t) => t.title)}

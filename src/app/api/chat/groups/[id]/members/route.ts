@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { chatGroups, chatGroupMembers } from "@/db/schema";
 import { auth } from "@/auth";
+import { actingAsRefusal } from "@/lib/acting-as";
 
 const bodySchema = z.object({ userIds: z.array(z.string().uuid()).min(1) });
 
@@ -15,6 +16,8 @@ export async function POST(
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const actingAsBlock = actingAsRefusal(session);
+  if (actingAsBlock) return actingAsBlock;
 
   const { id } = await params;
   const [group] = await db.select().from(chatGroups).where(eq(chatGroups.id, id)).limit(1);

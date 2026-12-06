@@ -15,6 +15,7 @@ import { JobPostLinksEditor } from "@/components/job-post-links-editor";
 import { JobProjectField } from "@/components/job-project-field";
 import { mergeProjectSuggestions } from "@/lib/job-projects";
 import { parsePostLinks } from "@/lib/post-links";
+import { countPaidLinks } from "@/lib/posting-pay";
 import { JobAdminActions } from "@/components/job-admin-actions";
 import { Bi } from "@/components/bi";
 
@@ -221,7 +222,7 @@ export default async function JobDetailPage({
           requiredPhotos={requiredPhotos}
           trainingIncomplete={missingCourses.length > 0}
           requiresPostLink={jobType?.requiresPostLink ?? false}
-          hasPostLink={postLinks.length > 0}
+          hasPostLink={countPaidLinks(job.postLink) > 0}
           hasProject={!!job.project?.trim()}
         />
       ) : null}

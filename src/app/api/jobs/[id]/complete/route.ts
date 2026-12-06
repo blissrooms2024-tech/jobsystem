@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { proxyNoteUpdate } from "@/lib/acting-as";
 import { db } from "@/db";
 import { jobs, jobTypes, users } from "@/db/schema";
 import { assertWithinCheckinWindow, jobEndInstant } from "@/lib/job-timing";
 import { assertTrainingComplete } from "@/lib/courses";
 import { parsePhotos, requiredPhotoCount } from "@/lib/photos";
+import { LINK_RULE_FROM, countPaidLinks, linkJobPay } from "@/lib/posting-pay";
 import { cleanPostLinks, parsePostLinks, serializePostLinks } from "@/lib/post-links";
 
 const bodySchema = z.object({
@@ -139,11 +141,25 @@ export async function POST(
         { status: 400 },
       );
     }
+    if (
+      jobType?.requiresPostLink &&
+      job.schedDate >= LINK_RULE_FROM &&
+      countPaidLinks(mergedPostLink) === 0
+    ) {
+      return NextResponse.json(
+        { error: "链接格式不对，请贴完整的帖子链接 (https://...) Please paste valid post links" },
+        { status: 400 },
+      );
+    }
   }
 
   let pay = job.pay;
   if ((!pay || Number(pay) === 0) && jobType) {
     pay = jobType.pay;
+  }
+  // Mudah/iBilik: RM1 per different link, max 5 (see src/lib/posting-pay.ts).
+  if (jobType?.requiresPostLink && job.schedDate >= LINK_RULE_FROM) {
+    pay = linkJobPay(mergedPostLink, job.schedDate).toFixed(2);
   }
 
   const now = new Date();
@@ -157,6 +173,7 @@ export async function POST(
       checkOutLat: parsed.data.lat ?? null,
       checkOutLon: parsed.data.lon ?? null,
       status: "completed",
+      ...proxyNoteUpdate(session, job.notes, "提交"),
       pay,
       postLink: mergedPostLink,
     })
