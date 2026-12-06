@@ -31,6 +31,7 @@ type Row = {
   status: "draft" | "paid" | null;
   issuedDate: string | null;
   periodType: string;
+  postingBreakdown: string | null;
 };
 
 function nowStamp(): string {
@@ -388,6 +389,13 @@ function PayrollRow({
         <Field labelZh="扣款" labelEn="Deduction" value={deduction} onChange={setDeduction} disabled={isPaid} type="number" />
         <Field labelZh="备注" labelEn="Note" value={note} onChange={setNote} disabled={isPaid} />
       </div>
+
+      {row.postingBreakdown ? (
+        <p className="mt-2 rounded-md bg-purple-50 px-2 py-1 text-xs text-purple-800">
+          <Bi zh="系统按 Posting 规则计算：" en="Auto-calculated (posting rules): " />
+          {row.postingBreakdown}
+        </p>
+      ) : null}
 
       {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
 

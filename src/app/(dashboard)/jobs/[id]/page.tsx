@@ -11,7 +11,7 @@ import { JOB_STATUS_LABEL } from "@/lib/job-status";
 import { JobCheckinActions } from "@/components/job-checkin-actions";
 import { PhotoUploader } from "@/components/photo-uploader";
 import { PhotoGallery } from "@/components/photo-gallery";
-import { JobPostLinkField } from "@/components/job-post-link-field";
+import { JobPostLinkField, PostLinkList } from "@/components/job-post-link-field";
 import { JobAdminActions } from "@/components/job-admin-actions";
 import { Bi } from "@/components/bi";
 
@@ -130,22 +130,15 @@ export default async function JobDetailPage({
             {isAdmin ? (
               <JobPostLinkField jobId={job.id} initialValue={job.postLink} />
             ) : (
-              <p className="font-medium">
+              <div className="font-medium">
                 {job.postLink ? (
-                  <a
-                    href={job.postLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="break-all text-purple-700 hover:underline"
-                  >
-                    {job.postLink}
-                  </a>
+                  <PostLinkList text={job.postLink} />
                 ) : (
                   <span className="text-neutral-400">
                     <Bi zh="尚未填写" en="Not yet submitted" />
                   </span>
                 )}
-              </p>
+              </div>
             )}
           </div>
         ) : null}

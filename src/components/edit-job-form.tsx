@@ -147,7 +147,7 @@ export function EditJobForm({
         <textarea name="notes" defaultValue={initial.notes ?? ""} className="input" rows={2} />
       </Field>
       <Field labelZh="帖子链接（可选）" labelEn="Post link (optional)">
-        <input type="text" name="postLink" defaultValue={initial.postLink ?? ""} placeholder="https://..." className="input" />
+        <textarea name="postLink" defaultValue={initial.postLink ?? ""} placeholder="https://...（一行一个 one per line）" className="input" rows={3} />
       </Field>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}

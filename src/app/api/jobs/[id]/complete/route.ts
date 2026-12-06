@@ -7,6 +7,7 @@ import { jobs, jobTypes, users } from "@/db/schema";
 import { assertWithinCheckinWindow, jobEndInstant } from "@/lib/job-timing";
 import { assertTrainingComplete } from "@/lib/courses";
 import { parsePhotos, requiredPhotoCount } from "@/lib/photos";
+import { LINK_RULE_FROM, countPaidLinks, linkJobPay } from "@/lib/posting-pay";
 
 const bodySchema = z.object({
   lat: z.number().optional(),
@@ -119,11 +120,25 @@ export async function POST(
         { status: 400 },
       );
     }
+    if (
+      jobType?.requiresPostLink &&
+      job.schedDate >= LINK_RULE_FROM &&
+      countPaidLinks(parsed.data.postLink ?? job.postLink) === 0
+    ) {
+      return NextResponse.json(
+        { error: "链接格式不对，请贴完整的帖子链接 (https://...) Please paste valid post links" },
+        { status: 400 },
+      );
+    }
   }
 
   let pay = job.pay;
   if ((!pay || Number(pay) === 0) && jobType) {
     pay = jobType.pay;
+  }
+  // Mudah/iBilik: RM1 per different link, max 5 (see src/lib/posting-pay.ts).
+  if (jobType?.requiresPostLink && job.schedDate >= LINK_RULE_FROM) {
+    pay = linkJobPay(parsed.data.postLink ?? job.postLink, job.schedDate).toFixed(2);
   }
 
   const now = new Date();

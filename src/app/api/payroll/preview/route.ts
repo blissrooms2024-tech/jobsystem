@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { jobs, payroll, users } from "@/db/schema";
+import { jobTypes, jobs, payroll, users } from "@/db/schema";
 import { requireRole } from "@/lib/api-auth";
+import { computePostingPay, isFbJobType, postingPayNote, type PostingJob } from "@/lib/posting-pay";
 
 const querySchema = z.object({
   periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -35,13 +36,21 @@ export async function GET(request: Request) {
     .where(and(eq(users.active, true), inArray(users.role, ["employee", "supervisor"])))
     .orderBy(users.staffId, users.userCode);
 
-  const liveJobStats = await db
+  // Completed, not-yet-paid jobs in the period, with their job type so the
+  // Posting Agent rules (FB monthly/daily, per-link Mudah/iBilik, weekly
+  // bonus — see src/lib/posting-pay.ts) can be applied per person.
+  const liveJobs = await db
     .select({
       userId: jobs.assignedTo,
-      jobsCount: sql<number>`count(*)`,
-      jobsPay: sql<string>`coalesce(sum(${jobs.pay}), 0)`,
+      schedDate: jobs.schedDate,
+      title: jobs.title,
+      pay: jobs.pay,
+      postLink: jobs.postLink,
+      typeName: jobTypes.typeName,
+      requiresPostLink: jobTypes.requiresPostLink,
     })
     .from(jobs)
+    .leftJoin(jobTypes, eq(jobs.jobTypeId, jobTypes.id))
     .where(
       and(
         eq(jobs.status, "completed"),
@@ -49,9 +58,25 @@ export async function GET(request: Request) {
         gte(jobs.schedDate, periodStart),
         lte(jobs.schedDate, periodEnd),
       ),
-    )
-    .groupBy(jobs.assignedTo);
-  const liveByUser = new Map(liveJobStats.map((r) => [r.userId, r]));
+    );
+  const jobsByUser = new Map<string, PostingJob[]>();
+  for (const j of liveJobs) {
+    if (!j.userId) continue;
+    const kind: PostingJob["kind"] = j.requiresPostLink
+      ? "link"
+      : isFbJobType(j.typeName, j.title)
+        ? "fb"
+        : "other";
+    const list = jobsByUser.get(j.userId) ?? [];
+    list.push({ schedDate: j.schedDate, kind, pay: j.pay, postLink: j.postLink });
+    jobsByUser.set(j.userId, list);
+  }
+  const liveByUser = new Map(
+    [...jobsByUser.entries()].map(([userId, list]) => [
+      userId,
+      computePostingPay(periodStart, periodEnd, list),
+    ]),
+  );
 
   const savedRows = await db
     .select()
@@ -73,11 +98,16 @@ export async function GET(request: Request) {
       bankName: u.bankName,
       bankAccount: u.bankAccount,
       jobsCount: saved ? saved.jobsCount : (live?.jobsCount ?? 0),
-      jobsPay: saved ? saved.jobsPay : (live?.jobsPay ?? "0"),
+      jobsPay: saved ? saved.jobsPay : (live?.jobsPay ?? 0).toFixed(2),
       baseSalary: saved?.baseSalary ?? "0",
-      allowance: saved?.allowance ?? "0",
+      // The weekly full-week bonus goes in Allowance so it shows as its own
+      // line on the payslip.
+      allowance: saved ? saved.allowance : (live?.weekBonus ?? 0).toFixed(2),
       deduction: saved?.deduction ?? "0",
-      note: saved?.note ?? "",
+      note: saved ? (saved.note ?? "") : live?.hasPostingJobs ? postingPayNote(live) : "",
+      // Live breakdown (even when a saved payslip exists) so admin can see
+      // if the saved numbers are out of date.
+      postingBreakdown: live?.hasPostingJobs ? postingPayNote(live) : null,
       payrollId: saved?.id ?? null,
       payrollCode: saved?.payrollCode ?? null,
       status: saved?.status ?? null,
