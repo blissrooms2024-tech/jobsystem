@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { proxyNoteUpdate } from "@/lib/acting-as";
+import { rollForwardAfterComplete } from "@/lib/auto-jobs";
 import { db } from "@/db";
 import { jobs, jobTypes, units } from "@/db/schema";
 import { haversineDistanceMeters } from "@/lib/geo";
@@ -81,6 +82,9 @@ export async function POST(
       pay,
     })
     .where(eq(jobs.id, id));
+
+  // Posting agents: completing day D opens the same task on day D+14.
+  await rollForwardAfterComplete(id);
 
   return NextResponse.json({ ok: true, distanceMeters: dist });
 }

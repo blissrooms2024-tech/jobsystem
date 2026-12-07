@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/api-auth";
-import { createDailyPostingJobs } from "@/lib/auto-jobs";
+import { rollForwardRecent } from "@/lib/auto-jobs";
 
-// "现在自动开今天的单" on the Jobs page — same rule as the nightly run,
-// any time of day. Safe to press twice: tasks already there are skipped.
+// "补开 14 天后的单" on the Jobs page: every completed job in the last 7 days
+// gets its D+14 copy if it's missing. Safe to press twice.
 export async function POST() {
   const auth = await requireRole("boss", "admin");
   if ("error" in auth) return auth.error;
-  const result = await createDailyPostingJobs({ force: true });
-  return NextResponse.json(result);
+  return NextResponse.json(await rollForwardRecent());
 }

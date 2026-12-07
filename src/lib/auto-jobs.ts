@@ -5,26 +5,26 @@ import { insertJobsWithUniqueCodes } from "@/lib/job-codes";
 import { myToday } from "@/lib/job-timing";
 import { normalizeProject } from "@/lib/job-projects";
 
-// Auto-opens each day's posting jobs, so admin doesn't have to.
+// Rolling posting jobs: when a Posting Agent COMPLETES a task on day D, the
+// same task is opened for them on day D + ROLL_DAYS (1st done → 15th opened,
+// 2nd done → 16th, …). Admin opens the first 14 days by hand; after that it
+// keeps itself going for as long as the agent keeps completing. A missed day
+// is not rolled forward, so an agent who stops working simply runs out of
+// jobs 14 days later.
 //
-// Rule: if a Posting Agent COMPLETED a task (same job type + project + unit)
-// at least once in the last 7 days, today's copy of that task is opened for
-// them automatically. Seven days with no completion and it stops by itself;
-// admin opens it by hand once and, when it's done, it carries on again.
-//
-// - Only staff whose staff type contains "posting", and only active accounts
-// - Skipped on a day the agent has approved leave
-// - Never doubles up: if today already has that task for that agent in any
-//   status (opened by hand, or cancelled by admin), nothing is added
-// - Copies the most recent job of that task: title, type, project, unit,
-//   times, description. Pay = the job type's current pay. Notes are left
-//   empty (they may hold a 代交 line from that day).
-// - The cron runs every 30 min but only opens jobs before AUTO_OPEN_UNTIL_HOUR
-//   (Malaysia time), so a job admin deletes later in the day isn't re-opened.
-//   Admin can still run it by hand any time from the Jobs page.
+// "Same task" = same agent + job type + project + unit.
+// Not opened when:
+// - the agent isn't an active account with a "posting" staff type
+// - the job type has been switched off
+// - the agent has approved leave on that day
+// - that task already exists on that day in any status (opened by hand, or
+//   cancelled by admin) — so it never doubles up, and a cancelled day stays
+//   cancelled
+// The copy keeps title, type, project, unit, times and description; pay is
+// the job type's current pay; notes and links start empty.
 
-export const AUTO_LOOKBACK_DAYS = 7;
-export const AUTO_OPEN_UNTIL_HOUR = 6;
+export const ROLL_DAYS = 14;
+export const CATCH_UP_DAYS = 7;
 
 function addDaysISO(d: string, n: number): string {
   const x = new Date(`${d}T00:00:00Z`);
@@ -32,7 +32,9 @@ function addDaysISO(d: string, n: number): string {
   return x.toISOString().slice(0, 10);
 }
 
-function taskKey(j: { assignedTo: string | null; jobTypeId: string | null; title: string; project: string | null; unitId: string | null }) {
+type JobRow = typeof jobs.$inferSelect;
+
+function taskKey(j: Pick<JobRow, "assignedTo" | "jobTypeId" | "title" | "project" | "unitId">) {
   return [
     j.assignedTo,
     j.jobTypeId ?? `title:${j.title.trim().toLowerCase()}`,
@@ -41,101 +43,122 @@ function taskKey(j: { assignedTo: string | null; jobTypeId: string | null; title
   ].join("|");
 }
 
-export type AutoJobsResult = { date: string; created: number; skippedLeave: number; alreadyThere: number };
+export type RollResult = { created: number; alreadyThere: number; skippedLeave: number; notEligible: number };
 
-export async function createDailyPostingJobs(opts: { force?: boolean } = {}): Promise<AutoJobsResult | { skipped: string }> {
-  const today = myToday();
-  const hourMY = (new Date().getUTCHours() + 8) % 24;
-  if (!opts.force && hourMY >= AUTO_OPEN_UNTIL_HOUR) {
-    return { skipped: `after ${AUTO_OPEN_UNTIL_HOUR}:00 Malaysia time` };
-  }
+/** Opens day D+14 for each completed job given (day D). */
+async function rollForward(done: JobRow[]): Promise<RollResult> {
+  const result: RollResult = { created: 0, alreadyThere: 0, skippedLeave: 0, notEligible: 0 };
+  const completed = done.filter((j) => j.status === "completed" && j.assignedTo);
+  if (completed.length === 0) return result;
 
-  const from = addDaysISO(today, -AUTO_LOOKBACK_DAYS);
-  const yesterday = addDaysISO(today, -1);
-
+  const assigneeIds = [...new Set(completed.map((j) => j.assignedTo!))];
   const agents = await db
-    .select({ id: users.id, staffType: users.staffType })
+    .select({ id: users.id, staffType: users.staffType, active: users.active })
     .from(users)
-    .where(and(eq(users.active, true), inArray(users.role, ["employee", "supervisor"])));
-  const agentIds = agents.filter((a) => /posting/i.test(a.staffType ?? "")).map((a) => a.id);
-  if (agentIds.length === 0) return { date: today, created: 0, skippedLeave: 0, alreadyThere: 0 };
+    .where(inArray(users.id, assigneeIds));
+  const eligible = new Set(agents.filter((a) => a.active && /posting/i.test(a.staffType ?? "")).map((a) => a.id));
 
-  const recent = await db
+  const targets = completed.filter((j) => {
+    if (eligible.has(j.assignedTo!)) return true;
+    result.notEligible++;
+    return false;
+  });
+  if (targets.length === 0) return result;
+
+  const targetDates = [...new Set(targets.map((j) => addDaysISO(j.schedDate, ROLL_DAYS)))].sort();
+  const minDate = targetDates[0];
+  const maxDate = targetDates[targetDates.length - 1];
+
+  const existingRows = await db
     .select()
     .from(jobs)
     .where(
       and(
-        inArray(jobs.assignedTo, agentIds),
-        eq(jobs.status, "completed"),
-        gte(jobs.schedDate, from),
-        lte(jobs.schedDate, yesterday),
+        inArray(jobs.assignedTo, [...eligible]),
+        gte(jobs.schedDate, minDate),
+        lte(jobs.schedDate, maxDate),
+      ),
+    );
+  const existing = new Set(existingRows.map((j) => `${j.schedDate}#${taskKey(j)}`));
+
+  const leaveRows = await db
+    .select({ userId: leaves.userId, startDate: leaves.startDate, endDate: leaves.endDate })
+    .from(leaves)
+    .where(
+      and(
+        eq(leaves.status, "approved"),
+        inArray(leaves.userId, [...eligible]),
+        lte(leaves.startDate, maxDate),
+        gte(leaves.endDate, minDate),
       ),
     );
 
-  // Latest completed job per task = the template.
-  const templates = new Map<string, (typeof recent)[number]>();
-  for (const j of recent) {
-    const key = taskKey(j);
-    const cur = templates.get(key);
-    if (!cur || j.schedDate > cur.schedDate || (j.schedDate === cur.schedDate && j.createdAt > cur.createdAt)) {
-      templates.set(key, j);
-    }
-  }
-  if (templates.size === 0) return { date: today, created: 0, skippedLeave: 0, alreadyThere: 0 };
-
-  const todays = await db.select().from(jobs).where(and(eq(jobs.schedDate, today), inArray(jobs.assignedTo, agentIds)));
-  const existing = new Set(todays.map(taskKey));
-
-  const onLeave = new Set(
-    (
-      await db
-        .select({ userId: leaves.userId })
-        .from(leaves)
-        .where(and(eq(leaves.status, "approved"), lte(leaves.startDate, today), gte(leaves.endDate, today)))
-    ).map((l) => l.userId),
+  const types = new Map(
+    (await db.select({ id: jobTypes.id, pay: jobTypes.pay, active: jobTypes.active }).from(jobTypes)).map((t) => [t.id, t]),
   );
 
-  const typePay = new Map(
-    (await db.select({ id: jobTypes.id, pay: jobTypes.pay, active: jobTypes.active }).from(jobTypes)).map((t) => [
-      t.id,
-      t,
-    ]),
-  );
-
-  let skippedLeave = 0;
-  let alreadyThere = 0;
   const rows: Parameters<typeof insertJobsWithUniqueCodes>[0] = [];
-  for (const [key, t] of templates) {
-    if (!t.assignedTo) continue;
+  for (const j of targets) {
+    const date = addDaysISO(j.schedDate, ROLL_DAYS);
+    const key = `${date}#${taskKey(j)}`;
     if (existing.has(key)) {
-      alreadyThere++;
+      result.alreadyThere++;
       continue;
     }
-    if (onLeave.has(t.assignedTo)) {
-      skippedLeave++;
+    const type = j.jobTypeId ? types.get(j.jobTypeId) : undefined;
+    if (j.jobTypeId && type && !type.active) {
+      result.notEligible++;
       continue;
     }
-    const type = t.jobTypeId ? typePay.get(t.jobTypeId) : undefined;
-    if (t.jobTypeId && type && !type.active) continue; // job type switched off
+    if (leaveRows.some((l) => l.userId === j.assignedTo && l.startDate <= date && l.endDate >= date)) {
+      result.skippedLeave++;
+      continue;
+    }
+    existing.add(key); // two completions of the same task on one day → one copy
     rows.push({
-      title: t.title,
-      description: t.description,
-      project: normalizeProject(t.project),
-      property: t.property,
-      unitId: t.unitId,
-      assignedTo: t.assignedTo,
+      title: j.title,
+      description: j.description,
+      project: normalizeProject(j.project),
+      property: j.property,
+      unitId: j.unitId,
+      assignedTo: j.assignedTo,
       assignedBy: null,
-      schedDate: today,
-      startTime: t.startTime,
-      endTime: t.endTime,
-      jobTypeId: t.jobTypeId,
+      schedDate: date,
+      startTime: j.startTime,
+      endTime: j.endTime,
+      jobTypeId: j.jobTypeId,
       notes: null,
       postLink: null,
-      pay: type?.pay ?? t.pay,
+      pay: type?.pay ?? j.pay,
     });
   }
 
   if (rows.length > 0) await insertJobsWithUniqueCodes(rows);
-  return { date: today, created: rows.length, skippedLeave, alreadyThere };
+  result.created = rows.length;
+  return result;
 }
 
+/** Called right after a job is marked completed. Never throws. */
+export async function rollForwardAfterComplete(jobId: string): Promise<void> {
+  try {
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId)).limit(1);
+    if (job) await rollForward([job]);
+  } catch (err) {
+    console.error("rollForwardAfterComplete failed", err);
+  }
+}
+
+/**
+ * Catch-up for the Jobs page button: every completed job in the last
+ * CATCH_UP_DAYS days (today included) gets its D+14 copy if it's missing.
+ */
+export async function rollForwardRecent(): Promise<RollResult & { from: string; to: string }> {
+  const today = myToday();
+  const from = addDaysISO(today, -CATCH_UP_DAYS);
+  const done = await db
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.status, "completed"), gte(jobs.schedDate, from), lte(jobs.schedDate, today)));
+  const r = await rollForward(done);
+  return { ...r, from, to: today };
+}

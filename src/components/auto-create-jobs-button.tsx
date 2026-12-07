@@ -22,8 +22,8 @@ export function AutoCreateJobsButton() {
           if (
             !confirm(
               t(
-                "按 7 天内有完成的任务，自动开今天的 Posting 单？（已经有的不会重复）",
-                "Open today's posting jobs for tasks done in the last 7 days? (Ones already there are skipped)",
+                "过去 7 天完成的 Posting 单，补开 14 天后的同一个任务？（已经有的不会重复）",
+                "For posting jobs completed in the last 7 days, open the same task 14 days later? (Ones already there are skipped)",
               ),
             )
           )
@@ -48,7 +48,7 @@ export function AutoCreateJobsButton() {
         className="inline-flex items-center gap-1 rounded-md border border-purple-200 px-3 py-1.5 text-sm text-purple-800 hover:bg-purple-50 disabled:opacity-60"
       >
         <Zap size={14} />
-        <Bi zh="自动开今天的单" en="Auto-open today's jobs" />
+        <Bi zh="补开 14 天后的单" en="Fill in jobs 14 days ahead" />
       </button>
       {msg ? <span className="text-xs text-neutral-600">{msg}</span> : null}
     </div>
