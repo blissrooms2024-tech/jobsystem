@@ -7,6 +7,7 @@ import { Bi } from "@/components/bi";
 import { PayslipDownloadLink } from "@/components/payslip-download-link";
 import { useLang } from "@/lib/use-lang";
 import { matchesQuery } from "@/lib/search";
+import { payslipNet } from "@/lib/payslip-net";
 
 type Row = {
   id: string;
@@ -65,8 +66,7 @@ export function MyPayslipsClient({ rows }: { rows: Row[] }) {
 
       <div className="space-y-2">
         {filtered.map((p) => {
-          const net =
-            Number(p.jobsPay) + Number(p.baseSalary) + Number(p.allowance) - Number(p.deduction);
+          const net = payslipNet(p);
           return (
             <div
               key={p.id}

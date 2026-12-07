@@ -5,6 +5,7 @@ import { jobs, leaves, payroll, users } from "@/db/schema";
 import { formatMoney } from "@/lib/utils";
 import { myToday } from "@/lib/job-timing";
 import { Bi } from "@/components/bi";
+import { payslipNetSql } from "@/lib/payslip-net";
 
 function startOfMonth() {
   const d = new Date();
@@ -47,8 +48,8 @@ async function getAdminStats() {
   const [payrollStats] = await db
     .select({
       draftCount: sql<number>`count(*) filter (where ${payroll.status} = 'draft')`,
-      draftTotal: sql<string>`coalesce(sum(${payroll.jobsPay} + ${payroll.baseSalary} + ${payroll.allowance} - ${payroll.deduction}) filter (where ${payroll.status} = 'draft'), 0)`,
-      paidThisMonthTotal: sql<string>`coalesce(sum(${payroll.jobsPay} + ${payroll.baseSalary} + ${payroll.allowance} - ${payroll.deduction}) filter (where ${payroll.status} = 'paid' and ${payroll.paidAt} >= ${monthStart}), 0)`,
+      draftTotal: sql<string>`coalesce(sum(${payslipNetSql}) filter (where ${payroll.status} = 'draft'), 0)`,
+      paidThisMonthTotal: sql<string>`coalesce(sum(${payslipNetSql}) filter (where ${payroll.status} = 'paid' and ${payroll.paidAt} >= ${monthStart}), 0)`,
     })
     .from(payroll);
 
@@ -98,7 +99,7 @@ async function getScopedStats(opts: { userId?: string; date?: string; month: str
 
   const [paidStats] = await db
     .select({
-      paidTotal: sql<string>`coalesce(sum(${payroll.jobsPay} + ${payroll.baseSalary} + ${payroll.allowance} - ${payroll.deduction}), 0)`,
+      paidTotal: sql<string>`coalesce(sum(${payslipNetSql}), 0)`,
     })
     .from(payroll)
     .where(and(...paidConditions));
