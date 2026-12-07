@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runReminders, sendPayrollReminder, sweepInactiveUsers, sweepMissedJobs } from "@/lib/reminders";
 import { sweepOldPhotos } from "@/lib/photo-cleanup";
+import { createDailyPostingJobs } from "@/lib/auto-jobs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -28,10 +29,11 @@ export async function GET(request: Request) {
   }
 
   const missed = await runStep("sweepMissedJobs", sweepMissedJobs);
+  const autoJobs = await runStep("createDailyPostingJobs", () => createDailyPostingJobs());
   const deactivated = await runStep("sweepInactiveUsers", sweepInactiveUsers);
   const reminders = await runStep("runReminders", runReminders);
   const payroll = await runStep("sendPayrollReminder", sendPayrollReminder);
   const photosCleaned = await runStep("sweepOldPhotos", sweepOldPhotos);
 
-  return NextResponse.json({ ok: true, missed, deactivated, reminders, payroll, photosCleaned });
+  return NextResponse.json({ ok: true, missed, autoJobs, deactivated, reminders, payroll, photosCleaned });
 }
