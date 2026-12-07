@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Pencil, Trash2, Copy, ExternalLink } from "lucide-react";
+import { Pencil, Trash2, Copy, ExternalLink } from "lucide-react";
 import { Bi } from "@/components/bi";
+import { BackTarget } from "@/components/back-button";
 import { useLang } from "@/lib/use-lang";
 import {
   ResourceForm,
@@ -72,9 +72,8 @@ export function ResourceDetailClient({
 
   return (
     <div className="max-w-2xl space-y-4">
-      <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:underline">
-        <ArrowLeft size={14} /> <Bi zh="返回" en="Back" />
-      </Link>
+      {/* The header has the one back button; contacts go "up" to /contacts. */}
+      <BackTarget href={backHref} />
 
       {editing ? (
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
