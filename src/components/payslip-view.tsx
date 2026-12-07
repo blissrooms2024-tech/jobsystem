@@ -37,7 +37,13 @@ export function PayslipView({ data }: { data: PayslipData }) {
       </div>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <p className="text-base font-bold">PAYSLIP</p>
+        <div>
+          <p className="text-base font-bold">PAYSLIP</p>
+          {/* Goes in the bank transfer's reference, so each transfer can be matched to its payslip. */}
+          <p className="text-sm">
+            Payslip No.: <span className="font-bold tracking-wide">{data.payrollCode}</span>
+          </p>
+        </div>
         <div className="text-right text-xs text-neutral-600">
           <p>
             Pay period: <span className="font-medium">{data.periodStart} – {data.periodEnd}</span>

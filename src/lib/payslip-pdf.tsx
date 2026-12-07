@@ -19,6 +19,7 @@ const styles = StyleSheet.create({
   companyLine: { fontSize: 9, color: "#555" },
   headRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 10 },
   title: { fontSize: 15, fontWeight: 700 },
+  payslipNo: { fontSize: 10, fontWeight: 700, marginTop: 2 },
   headRight: { textAlign: "right", fontSize: 9, color: "#333" },
   infoGrid: { flexDirection: "row", marginBottom: 10 },
   infoCol: { width: "50%" },
@@ -159,7 +160,10 @@ function PayslipDocument({ data }: { data: PayslipData }) {
         </View>
 
         <View style={styles.headRow}>
-          <Text style={styles.title}>PAYSLIP</Text>
+          <View>
+            <Text style={styles.title}>PAYSLIP</Text>
+            <Text style={styles.payslipNo}>Payslip No.: {data.payrollCode}</Text>
+          </View>
           <View style={styles.headRight}>
             <Text>
               Pay period: {data.periodStart} – {data.periodEnd}
