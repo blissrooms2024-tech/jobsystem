@@ -13,6 +13,7 @@ import { ChatWidget } from "@/components/chat-widget";
 import { NoticePopup } from "@/components/notice-popup";
 import { MyProfileForm } from "@/components/my-profile-form";
 import { Bi } from "@/components/bi";
+import { BackButton } from "@/components/back-button";
 import { ViewModePicker } from "@/components/view-mode-picker";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ChangePasswordForm } from "@/components/change-password-form";
@@ -110,7 +111,10 @@ export default async function DashboardLayout({
           pushing the sidebar/page off to the side. */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between bg-white px-4 py-3 sm:bg-purple-900 sm:px-6">
-          <MobileNav role={user.role} />
+          <div className="flex items-center gap-2">
+            <MobileNav role={user.role} />
+            <BackButton />
+          </div>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
             {canSwitchView ? (
               <ViewModePicker
