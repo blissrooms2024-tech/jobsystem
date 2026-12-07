@@ -31,6 +31,19 @@ function formatDeadline(endTime: string | null): string {
   return (endTime ?? "23:59").slice(0, 5);
 }
 
+// "12月1日 星期二" / "Tue, 1 Dec" — the day heading on phone cards.
+function dayLabel(date: string, lang: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  if (lang === "en") {
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${days[dow]}, ${d} ${months[m - 1]}`;
+  }
+  const days = ["日", "一", "二", "三", "四", "五", "六"];
+  return `${m}月${d}日 星期${days[dow]}`;
+}
+
 export function JobsListClient({
   rows,
   isAdmin,
@@ -47,16 +60,41 @@ export function JobsListClient({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isPending, startTransition] = useTransition();
   const [bulkError, setBulkError] = useState<string | null>(null);
+  // Phone cards hide the checkboxes until "选择" is pressed.
+  const [selectMode, setSelectMode] = useState(false);
 
   const filtered = useMemo(
     () => rows.filter((r) => matchesQuery([r.assigneeName, r.assigneeStaffId, r.assigneeUserCode], search)),
     [rows, search],
   );
 
+  // Phone view: jobs grouped by day, in the same order as the table.
+  const byDay = useMemo(() => {
+    const groups: { date: string; rows: Row[] }[] = [];
+    for (const r of filtered) {
+      const last = groups[groups.length - 1];
+      if (last && last.date === r.schedDate) last.rows.push(r);
+      else groups.push({ date: r.schedDate, rows: [r] });
+    }
+    return groups;
+  }, [filtered]);
+
   const allFilteredSelected = filtered.length > 0 && filtered.every((r) => selected.has(r.id));
 
   const toggleAll = () => {
     setSelected(allFilteredSelected ? new Set() : new Set(filtered.map((r) => r.id)));
+  };
+
+  const toggleDay = (dayRows: Row[]) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      const allOn = dayRows.every((r) => next.has(r.id));
+      for (const r of dayRows) {
+        if (allOn) next.delete(r.id);
+        else next.add(r.id);
+      }
+      return next;
+    });
   };
 
   const toggleOne = (id: string) => {
@@ -108,7 +146,7 @@ export function JobsListClient({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("搜索姓名/编号...", "Search name/ID")}
-          className="w-64 rounded-md border border-neutral-300 px-3 py-1.5 text-sm"
+          className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-1.5 text-sm sm:w-64 sm:flex-none"
         />
         <span className="text-sm text-neutral-500">
           {search ? (
@@ -117,6 +155,31 @@ export function JobsListClient({
             <Bi zh={`共 ${rows.length} 个`} en={`${rows.length} total`} />
           )}
         </span>
+        {canDelete ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectMode((v) => !v);
+              setSelected(new Set());
+            }}
+            className="rounded-md border border-neutral-200 px-2.5 py-1 text-sm hover:bg-neutral-50 sm:hidden"
+          >
+            {selectMode ? <Bi zh="完成" en="Done" /> : <Bi zh="选择" en="Select" />}
+          </button>
+        ) : null}
+        {canDelete && selectMode ? (
+          <button
+            type="button"
+            onClick={toggleAll}
+            className="rounded-md border border-purple-200 px-2.5 py-1 text-sm text-purple-700 hover:bg-purple-50 sm:hidden"
+          >
+            {allFilteredSelected ? (
+              <Bi zh="取消全选" en="Unselect all" />
+            ) : (
+              <Bi zh={`全选 ${filtered.length}`} en={`Select all ${filtered.length}`} />
+            )}
+          </button>
+        ) : null}
         {canDelete && selected.size > 0 ? (
           <div className="flex items-center gap-2 text-sm">
             <span className="text-neutral-500">
@@ -142,7 +205,111 @@ export function JobsListClient({
       </div>
       {bulkError ? <p className="text-sm text-red-600">{bulkError}</p> : null}
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200">
+      {/* Phone: one 2-line card per job, grouped by day. */}
+      <div className="space-y-3 sm:hidden">
+        {byDay.map((group) => {
+          const done = group.rows.filter((r) => r.status === "completed").length;
+          const missed = group.rows.filter((r) => r.status === "missed").length;
+          return (
+            <section key={group.date}>
+              <div className="mb-1 flex items-center justify-between px-0.5 text-xs text-neutral-500">
+                {selectMode ? (
+                  <label className="flex items-center gap-2 font-medium text-neutral-800">
+                    <input
+                      type="checkbox"
+                      checked={group.rows.every((r) => selected.has(r.id))}
+                      onChange={() => toggleDay(group.rows)}
+                      aria-label={t("全选这天", "Select this day")}
+                    />
+                    {dayLabel(group.date, lang)}
+                  </label>
+                ) : (
+                  <span className="font-medium text-neutral-800">{dayLabel(group.date, lang)}</span>
+                )}
+                <span>
+                  {t(
+                    `${group.rows.length}单 · ${done}完成${missed ? ` · ${missed} Missed` : ""}`,
+                    `${group.rows.length} jobs · ${done} done${missed ? ` · ${missed} missed` : ""}`,
+                  )}
+                </span>
+              </div>
+              <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                {group.rows.map((row) => {
+                  const place = row.project ?? row.unitName;
+                  const deadline = formatDeadline(row.endTime);
+                  return (
+                    <li
+                      key={row.id}
+                      onClick={() => (selectMode ? toggleOne(row.id) : router.push(`/jobs/${row.id}`))}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 px-3 py-2 active:bg-purple-50",
+                        selected.has(row.id) && "bg-purple-50",
+                      )}
+                    >
+                      {selectMode ? (
+                        <input
+                          type="checkbox"
+                          checked={selected.has(row.id)}
+                          onChange={() => toggleOne(row.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={t("选择", "Select")}
+                          className="shrink-0"
+                        />
+                      ) : null}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-purple-700">
+                            {row.title}
+                            {place ? <span className="font-normal text-neutral-500"> · {place}</span> : null}
+                          </span>
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                              JOB_STATUS_STYLE[row.status],
+                            )}
+                          >
+                            <Bi zh={JOB_STATUS_LABEL[row.status].zh} en={JOB_STATUS_LABEL[row.status].en} />
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                          <span className="truncate">
+                            {isAdmin && row.assigneeName ? (
+                              <>
+                                <span className="text-neutral-400">{row.assigneeStaffId ?? row.assigneeUserCode}</span>{" "}
+                                {row.assigneeName}
+                              </>
+                            ) : null}
+                            {deadline !== "23:59" ? (
+                              <span className="text-amber-700">
+                                {isAdmin && row.assigneeName ? " · " : ""}
+                                {t(`截止 ${deadline}`, `Due ${deadline}`)}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="shrink-0 text-neutral-800">{formatMoney(row.pay)}</span>
+                        </div>
+                      </div>
+                      {isAdmin && !selectMode ? (
+                        <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                          <JobRowActions jobId={row.id} status={row.status} canDelete={canDelete} />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+        {filtered.length === 0 ? (
+          <p className="py-6 text-center text-sm text-neutral-400">
+            <Bi zh="没有符合的任务" en="No matching jobs" />
+          </p>
+        ) : null}
+      </div>
+
+      {/* Computer: the full table. */}
+      <div className="hidden overflow-x-auto rounded-lg border border-neutral-200 sm:block">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-neutral-50 text-neutral-500">
             <tr>

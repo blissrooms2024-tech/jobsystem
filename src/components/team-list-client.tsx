@@ -32,7 +32,7 @@ export function TeamListClient({ rows }: { rows: Row[] }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("搜索姓名/编号/电话...", "Search name/ID/phone")}
-          className="w-64 rounded-md border border-neutral-300 px-3 py-1.5 text-sm"
+          className="w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm sm:w-64"
         />
       ) : null}
       {rows.length > 0 ? (
@@ -46,7 +46,7 @@ export function TeamListClient({ rows }: { rows: Row[] }) {
       ) : null}
 
       <div className="overflow-x-auto rounded-lg border border-neutral-200">
-        <table className="w-full min-w-[480px] text-left text-sm">
+        <table className="stack-table w-full min-w-[480px] text-left text-sm">
           <thead className="bg-neutral-50 text-neutral-500">
             <tr>
               <th className="px-3 py-2"><Bi zh="姓名" en="Name" /></th>
@@ -60,9 +60,9 @@ export function TeamListClient({ rows }: { rows: Row[] }) {
             {filtered.map((r) => (
               <tr key={r.id} className="border-t border-neutral-100 whitespace-nowrap">
                 <td className="px-3 py-2 font-medium">{r.name}</td>
-                <td className="px-3 py-2">{r.staffId ?? "-"}</td>
+                <td className="px-3 py-2" data-zh="编号" data-en="ID">{r.staffId ?? "-"}</td>
                 <td className="px-3 py-2">{r.staffType ?? "-"}</td>
-                <td className="px-3 py-2">{r.phone ?? "-"}</td>
+                <td className="px-3 py-2" data-zh="📞" data-en="📞">{r.phone ?? "-"}</td>
                 <td className="px-3 py-2">
                   <Bi zh={r.active ? "在职" : "停用"} en={r.active ? "Active" : "Inactive"} />
                 </td>

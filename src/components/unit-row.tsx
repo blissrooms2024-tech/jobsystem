@@ -44,13 +44,16 @@ export function UnitRow(props: Props) {
   if (!editing) {
     return (
       <tr className="border-t border-neutral-100">
-        <td className="px-3 py-2">{props.unitCode}</td>
-        <td className="px-3 py-2">{props.unitName}</td>
-        <td className="px-3 py-2">{props.property}</td>
         <td className="px-3 py-2">
+          {props.unitCode}
+          <span className="font-medium sm:hidden"> · {props.unitName}</span>
+        </td>
+        <td className="stack-hide px-3 py-2">{props.unitName}</td>
+        <td className="px-3 py-2">{props.property}</td>
+        <td className="px-3 py-2" data-zh="📍" data-en="📍">
           {props.lat}, {props.lon}
         </td>
-        <td className="px-3 py-2">{props.radiusM}m</td>
+        <td className="px-3 py-2" data-zh="半径" data-en="Radius">{props.radiusM}m</td>
         <td className="px-3 py-2">
           <button
             type="button"

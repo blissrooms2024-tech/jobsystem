@@ -47,7 +47,7 @@ export default async function PayrollListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-semibold">
           <Bi zh="工资" en="Payroll" />
         </h1>
@@ -61,7 +61,7 @@ export default async function PayrollListPage() {
 
       {monthlyPaid.length > 0 ? (
         <div className="overflow-x-auto rounded-lg border border-neutral-200">
-          <table className="w-full min-w-[420px] text-left text-sm">
+          <table className="stack-table w-full min-w-[420px] text-left text-sm">
             <thead className="bg-neutral-50 text-neutral-500">
               <tr>
                 <th className="px-3 py-2"><Bi zh="月份" en="Month" /></th>
@@ -73,8 +73,8 @@ export default async function PayrollListPage() {
               {monthlyPaid.map((m) => (
                 <tr key={m.month} className="border-t border-neutral-100">
                   <td className="px-3 py-2 font-medium">{m.month}</td>
-                  <td className="px-3 py-2">{m.count}</td>
-                  <td className="px-3 py-2">{formatMoney(m.total)}</td>
+                  <td className="px-3 py-2" data-zh="工资单" data-en="Payslips">{m.count}</td>
+                  <td className="px-3 py-2" data-zh="已发放" data-en="Paid">{formatMoney(m.total)}</td>
                 </tr>
               ))}
             </tbody>

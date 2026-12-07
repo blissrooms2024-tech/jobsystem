@@ -46,10 +46,10 @@ export function UserRow({
         </Link>
         <span className="ml-1.5 text-xs text-neutral-400">{username}</span>
       </td>
-      <td className="whitespace-nowrap px-3 py-1.5">{staffId ?? "-"}</td>
+      <td className="whitespace-nowrap px-3 py-1.5" data-zh="编号" data-en="ID">{staffId ?? "-"}</td>
       <td className="whitespace-nowrap px-3 py-1.5">{staffType ?? "-"}</td>
-      <td className="whitespace-nowrap px-3 py-1.5">{phone ?? "-"}</td>
-      <td className="px-3 py-1.5">
+      <td className="whitespace-nowrap px-3 py-1.5" data-zh="📞" data-en="📞">{phone ?? "-"}</td>
+      <td className="px-3 py-1.5" data-zh="🏦" data-en="🏦">
         {bankName || bankAccount
           ? [bankName, bankAccount].filter(Boolean).join(" · ")
           : "-"}

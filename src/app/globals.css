@@ -27,3 +27,55 @@ html[data-lang="zh"] .i18n-en {
 html[data-lang="en"] .i18n-zh {
   display: none;
 }
+
+/* Phone version of a table that keeps its own row components (inline edit,
+   buttons): each <tr> becomes a compact card and the cells flow inline.
+   A cell with data-zh / data-en gets that label in front. Add
+   class="stack-table" to the <table>. Computer (sm and up) is untouched. */
+@media (max-width: 639px) {
+  table.stack-table {
+    display: block;
+    min-width: 0 !important;
+  }
+  table.stack-table thead {
+    display: none;
+  }
+  table.stack-table tbody {
+    display: block;
+  }
+  table.stack-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+  table.stack-table tbody tr + tr {
+    border-top: 1px solid #f5f5f5;
+  }
+  table.stack-table td {
+    display: block;
+    padding: 0 !important;
+    font-size: 12px;
+    color: #737373;
+  }
+  table.stack-table td:first-child {
+    flex-basis: 100%;
+    font-size: 14px;
+    color: inherit;
+  }
+  table.stack-table td[colspan] {
+    flex-basis: 100%;
+  }
+  table.stack-table td[data-zh]::before {
+    content: attr(data-zh) " ";
+    color: #a3a3a3;
+  }
+  html[data-lang="en"] table.stack-table td[data-en]::before {
+    content: attr(data-en) " ";
+  }
+  table.stack-table td.stack-hide {
+    display: none;
+  }
+}
