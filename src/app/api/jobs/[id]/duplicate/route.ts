@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { jobs, units, users } from "@/db/schema";
 import { requireRole } from "@/lib/api-auth";
-import { generateJobCode } from "@/lib/codes";
+import { insertJobsWithUniqueCodes } from "@/lib/job-codes";
 import { datesBetween } from "@/lib/job-timing";
 import { notifyJobAssigned } from "@/lib/reminders";
 
@@ -61,11 +61,8 @@ export async function POST(
     );
   }
 
-  const created = await db
-    .insert(jobs)
-    .values(
+  const created = await insertJobsWithUniqueCodes(
       dates.map((schedDate) => ({
-        jobCode: generateJobCode(new Date(schedDate)),
         title: source.title,
         description: source.description,
         project: source.project,
@@ -80,8 +77,7 @@ export async function POST(
         notes: source.notes,
         pay: source.pay,
       })),
-    )
-    .returning();
+  );
 
   if (source.assignedTo) {
     try {

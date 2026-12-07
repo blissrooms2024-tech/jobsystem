@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { jobTypes, jobs, units, users } from "@/db/schema";
-import { generateJobCode } from "@/lib/codes";
+import { jobTypes, units, users } from "@/db/schema";
+import { insertJobsWithUniqueCodes } from "@/lib/job-codes";
 import { requireRole } from "@/lib/api-auth";
 import { assertSchedulableDate, datesBetween } from "@/lib/job-timing";
 import { normalizeProject } from "@/lib/job-projects";
@@ -96,11 +96,8 @@ export async function POST(request: Request) {
     }
   }
 
-  const created = await db
-    .insert(jobs)
-    .values(
+  const created = await insertJobsWithUniqueCodes(
       scheduleDates.map((schedDate) => ({
-        jobCode: generateJobCode(new Date(schedDate)),
         title: data.title,
         description: data.description,
         project: normalizeProject(data.project),
@@ -116,8 +113,7 @@ export async function POST(request: Request) {
         postLink: serializePostLinks(postLinks),
         pay,
       })),
-    )
-    .returning();
+  );
 
   try {
     await notifyJobAssigned({
