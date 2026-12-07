@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { jobs, units, users } from "@/db/schema";
@@ -48,10 +48,6 @@ export default async function JobsPage({
     teamIds = [user.id, ...subordinates.map((s) => s.id)];
     conditions.push(inArray(jobs.assignedTo, teamIds));
   }
-  if (status)
-    conditions.push(
-      eq(jobs.status, status as "assigned" | "in_progress" | "completed" | "cancelled" | "missed"),
-    );
   if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     conditions.push(eq(jobs.schedDate, date));
   } else if (!showAll) {
@@ -63,6 +59,22 @@ export default async function JobsPage({
   if (isAdmin && assignee) {
     conditions.push(eq(jobs.assignedTo, assignee));
   }
+
+  // How many jobs each status tab holds, for the same month/date/person —
+  // worked out before the status filter is added.
+  const statusCountRows = await db
+    .select({ status: jobs.status, count: sql<number>`count(*)::int` })
+    .from(jobs)
+    .where(conditions.length ? and(...conditions) : undefined)
+    .groupBy(jobs.status);
+  const statusCounts: Record<string, number> = {};
+  for (const r of statusCountRows) statusCounts[r.status] = Number(r.count);
+  const totalCount = Object.values(statusCounts).reduce((a, b) => a + b, 0);
+
+  if (status)
+    conditions.push(
+      eq(jobs.status, status as "assigned" | "in_progress" | "completed" | "cancelled" | "missed"),
+    );
 
   const employeeOptions = isAdmin
     ? await db
@@ -164,7 +176,8 @@ export default async function JobsPage({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      {/* One swipeable row on a phone, wrapping on a computer. */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {["", "assigned", "in_progress", "completed", "cancelled", "missed"].map((s) => {
           const params = new URLSearchParams();
           if (s) params.set("status", s);
@@ -181,13 +194,16 @@ export default async function JobsPage({
               key={s || "all"}
               href={`/jobs?${params.toString()}`}
               className={cn(
-                "rounded-full px-3 py-1",
+                "shrink-0 rounded-full px-3 py-1 whitespace-nowrap",
                 (status || "") === s
                   ? "bg-purple-700 hover:bg-purple-800 text-white"
                   : "bg-neutral-100 text-neutral-700",
               )}
             >
-              {s ? <Bi zh={JOB_STATUS_LABEL[s].zh} en={JOB_STATUS_LABEL[s].en} /> : <Bi zh="全部" en="All" />}
+              {s ? <Bi zh={JOB_STATUS_LABEL[s].zh} en={JOB_STATUS_LABEL[s].en} /> : <Bi zh="全部" en="All" />}{" "}
+              <span className={(status || "") === s ? "text-purple-200" : "text-neutral-400"}>
+                {s ? (statusCounts[s] ?? 0) : totalCount}
+              </span>
             </Link>
           );
         })}
