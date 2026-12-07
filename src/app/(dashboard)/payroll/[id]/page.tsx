@@ -12,7 +12,6 @@ import { UnpayButton } from "@/components/unpay-button";
 import { ResendPayslipButton } from "@/components/resend-payslip-button";
 import { DeletePayrollButton } from "@/components/delete-payroll-button";
 import { Bi } from "@/components/bi";
-import { BackButton } from "@/components/back-button";
 
 export default async function PayrollDetailPage({
   params,
@@ -42,7 +41,6 @@ export default async function PayrollDetailPage({
 
   return (
     <div className="max-w-3xl space-y-6">
-      <BackButton fallbackHref={isAdmin ? "/payroll" : "/payroll/me"} />
       <div>
         <p className="text-xs text-neutral-400">{p.payrollCode}</p>
         <h1 className="text-lg font-semibold">

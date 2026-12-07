@@ -1,11 +1,9 @@
 import { PayrollBatchTable } from "@/components/payroll-batch-table";
 import { Bi } from "@/components/bi";
-import { BackButton } from "@/components/back-button";
 
 export default function PayrollBatchPage() {
   return (
     <div className="space-y-4">
-      <BackButton fallbackHref="/payroll" />
       <h1 className="text-lg font-semibold">
         <Bi zh="工资结算" en="Payroll" />
       </h1>
