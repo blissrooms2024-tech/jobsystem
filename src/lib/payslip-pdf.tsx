@@ -1,6 +1,7 @@
 import { Document, Page, Text, View, StyleSheet, Svg, Line, Rect, renderToBuffer } from "@react-pdf/renderer";
 import { formatMoney } from "@/lib/utils";
 import { amountInWords } from "@/lib/amount-words";
+import { payslipGross, payslipNet } from "@/lib/payslip-net";
 
 const COMPANY = {
   name: "BLISS ROOMS ENTERPRISE",
@@ -72,7 +73,7 @@ export type PayslipData = {
 };
 
 function EarningsDeductionsTable({ data }: { data: PayslipData }) {
-  const gross = Number(data.jobsPay) + Number(data.baseSalary) + Number(data.allowance);
+  const gross = payslipGross(data);
   return (
     <View style={styles.table}>
       <View style={[styles.tableCol, styles.tableColLeft]}>
@@ -144,8 +145,7 @@ function LogoMark() {
 }
 
 function PayslipDocument({ data }: { data: PayslipData }) {
-  const net =
-    Number(data.jobsPay) + Number(data.baseSalary) + Number(data.allowance) - Number(data.deduction);
+  const net = payslipNet(data);
   const periodTypeLabel = data.periodType === "month" ? "Month" : "Custom";
 
   return (

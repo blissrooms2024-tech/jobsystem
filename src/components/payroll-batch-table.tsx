@@ -9,6 +9,7 @@ import { Bi } from "@/components/bi";
 import { biText } from "@/lib/lang";
 import { useLang } from "@/lib/use-lang";
 import { matchesQuery } from "@/lib/search";
+import { payslipNet } from "@/lib/payslip-net";
 
 type Row = {
   userId: string;
@@ -100,7 +101,7 @@ export function PayrollBatchTable() {
     return filteredRows.reduce(
       (acc, r) => ({
         jobs: acc.jobs + r.jobsCount,
-        net: acc.net + Number(r.jobsPay) + Number(r.baseSalary) + Number(r.allowance) - Number(r.deduction),
+        net: acc.net + payslipNet(r),
       }),
       { jobs: 0, net: 0 },
     );
@@ -123,7 +124,7 @@ export function PayrollBatchTable() {
       "Status",
     ];
     const lines = rows.map((r) => {
-      const net = Number(r.jobsPay) + Number(r.baseSalary) + Number(r.allowance) - Number(r.deduction);
+      const net = payslipNet(r);
       return [
         r.name,
         r.staffType ?? "",
@@ -300,8 +301,7 @@ function PayrollRow({
   const [error, setError] = useState<React.ReactNode>(null);
   const [showPreview, setShowPreview] = useState(false);
 
-  const net =
-    (Number(jobsPay) || 0) + (Number(baseSalary) || 0) + (Number(allowance) || 0) - (Number(deduction) || 0);
+  const net = payslipNet({ jobsPay, baseSalary, allowance, deduction });
   const isPaid = row.status === "paid";
 
   // Staff with a configured per-job rate get paid rate × job count —

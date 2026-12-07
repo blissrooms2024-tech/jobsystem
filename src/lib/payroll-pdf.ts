@@ -5,6 +5,7 @@ import { payroll, users } from "@/db/schema";
 import { renderPayslipPdf } from "@/lib/payslip-pdf";
 import { sendMail } from "@/lib/mailer";
 import { appUrl } from "@/lib/app-url";
+import { payslipNet } from "@/lib/payslip-net";
 
 /** "YYYY-MM-DD HH:mm:ss" in Malaysia time (fixed UTC+8, no DST), for the payslip footer. */
 export function generatedAtStamp(): string {
@@ -74,11 +75,7 @@ export async function emailPayslip(payrollId: string) {
   const result = await generateAndStorePayslipPdf(payrollId);
   if (!result?.employee.email) return result;
 
-  const net =
-    Number(result.payroll.jobsPay) +
-    Number(result.payroll.baseSalary) +
-    Number(result.payroll.allowance) -
-    Number(result.payroll.deduction);
+  const net = payslipNet(result.payroll);
 
   const viewLink = appUrl() ? `${appUrl()}/payroll/${payrollId}` : null;
 

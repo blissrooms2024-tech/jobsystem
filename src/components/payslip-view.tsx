@@ -1,6 +1,7 @@
 import { formatMoney } from "@/lib/utils";
 import { amountInWords } from "@/lib/amount-words";
 import type { PayslipData } from "@/lib/payslip-pdf";
+import { payslipGross, payslipNet } from "@/lib/payslip-net";
 
 const COMPANY = {
   name: "BLISS ROOMS ENTERPRISE",
@@ -20,9 +21,8 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 /** Styled HTML rendition of the payslip PDF — for viewing in-app without opening a PDF file. */
 export function PayslipView({ data }: { data: PayslipData }) {
-  const net =
-    Number(data.jobsPay) + Number(data.baseSalary) + Number(data.allowance) - Number(data.deduction);
-  const gross = Number(data.jobsPay) + Number(data.baseSalary) + Number(data.allowance);
+  const net = payslipNet(data);
+  const gross = payslipGross(data);
   const periodTypeLabel = data.periodType === "month" ? "Month" : "Custom";
 
   return (

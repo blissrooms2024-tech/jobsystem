@@ -13,6 +13,7 @@ import { ResendPayslipButton } from "@/components/resend-payslip-button";
 import { DeletePayrollButton } from "@/components/delete-payroll-button";
 import { Bi } from "@/components/bi";
 import { CopyCodeButton } from "@/components/copy-code-button";
+import { payslipNet } from "@/lib/payslip-net";
 
 export default async function PayrollDetailPage({
   params,
@@ -37,7 +38,7 @@ export default async function PayrollDetailPage({
   if (!isAdmin && !isOwner) notFound();
 
   const p = row.payroll;
-  const net = Number(p.jobsPay) + Number(p.baseSalary) + Number(p.allowance) - Number(p.deduction);
+  const net = payslipNet(p);
   const canEdit = isAdmin && p.status === "draft";
 
   return (

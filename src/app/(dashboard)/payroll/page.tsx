@@ -6,6 +6,7 @@ import { payroll, users } from "@/db/schema";
 import { formatMoney } from "@/lib/utils";
 import { PayrollListClient } from "@/components/payroll-list-client";
 import { Bi } from "@/components/bi";
+import { payslipNetSql } from "@/lib/payslip-net";
 
 export default async function PayrollListPage() {
   const session = await auth();
@@ -37,7 +38,7 @@ export default async function PayrollListPage() {
     .select({
       month: sql<string>`to_char(${payroll.paidAt}, 'YYYY-MM')`,
       count: sql<number>`count(*)`,
-      total: sql<string>`sum(${payroll.jobsPay} + ${payroll.baseSalary} + ${payroll.allowance} - ${payroll.deduction})`,
+      total: sql<string>`sum(${payslipNetSql})`,
     })
     .from(payroll)
     .where(eq(payroll.status, "paid"))
