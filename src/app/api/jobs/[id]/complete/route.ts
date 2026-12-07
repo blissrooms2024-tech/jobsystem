@@ -180,7 +180,7 @@ export async function POST(
     })
     .where(eq(jobs.id, id));
 
-  // Posting agents: completing day D opens the same task on day D+14.
+  // Posting agents: a completion in one half-month opens the next half.
   await rollForwardAfterComplete(id);
 
   return NextResponse.json({ ok: true });

@@ -22,8 +22,8 @@ export function AutoCreateJobsButton() {
           if (
             !confirm(
               t(
-                "过去 7 天完成的 Posting 单，补开 14 天后的同一个任务？（已经有的不会重复）",
-                "For posting jobs completed in the last 7 days, open the same task 14 days later? (Ones already there are skipped)",
+                "这半个月（或上半个月）有完成的 Posting 任务，补开下半个月的单？（已经有单的不会重复）",
+                "Open the next half-month for posting tasks completed this half (or the last)? (Halves that already have jobs are skipped)",
               ),
             )
           )
@@ -38,8 +38,8 @@ export function AutoCreateJobsButton() {
             }
             setMsg(
               t(
-                `开了 ${data.created} 张单${data.alreadyThere ? `，${data.alreadyThere} 张本来就有` : ""}${data.skippedLeave ? `，${data.skippedLeave} 张因请假跳过` : ""}`,
-                `Opened ${data.created} job(s)${data.alreadyThere ? `, ${data.alreadyThere} already there` : ""}${data.skippedLeave ? `, ${data.skippedLeave} skipped (leave)` : ""}`,
+                `开了 ${data.halvesOpened} 个任务，共 ${data.created} 张单${data.alreadyThere ? `；${data.alreadyThere} 个任务本来就有单` : ""}`,
+                `Opened ${data.halvesOpened} task(s), ${data.created} job(s)${data.alreadyThere ? `; ${data.alreadyThere} already had jobs` : ""}`,
               ),
             );
             router.refresh();
@@ -48,7 +48,7 @@ export function AutoCreateJobsButton() {
         className="inline-flex items-center gap-1 rounded-md border border-purple-200 px-3 py-1.5 text-sm text-purple-800 hover:bg-purple-50 disabled:opacity-60"
       >
         <Zap size={14} />
-        <Bi zh="补开 14 天后的单" en="Fill in jobs 14 days ahead" />
+        <Bi zh="补开下半个月的单" en="Open next half-month" />
       </button>
       {msg ? <span className="text-xs text-neutral-600">{msg}</span> : null}
     </div>
