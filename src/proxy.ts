@@ -5,7 +5,7 @@ const ADMIN_ROLES = new Set(["boss", "admin"]);
 const ADMIN_ONLY_PREFIXES = ["/users", "/units", "/job-types"];
 const APPROVAL_ROLES = new Set(["boss", "admin", "supervisor"]);
 
-const PUBLIC_PAGES = new Set(["/login", "/signup"]);
+const PUBLIC_PAGES = new Set(["/login", "/signup", "/forgot-password", "/reset-password"]);
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
@@ -18,7 +18,9 @@ export default auth((req) => {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isAuthed && isPublicPage) {
+  // Login/signup bounce logged-in users home; the password-reset pages
+  // stay open so an emailed link still works on a logged-in phone.
+  if (isAuthed && (pathname === "/login" || pathname === "/signup")) {
     return NextResponse.redirect(new URL("/", req.nextUrl.origin));
   }
 

@@ -50,9 +50,14 @@ export function LoginForm() {
         />
       </div>
       <div className="space-y-1">
-        <label htmlFor="password" className="text-sm font-medium">
-          <Bi zh="密码" en="Password" />
-        </label>
+        <div className="flex items-center justify-between">
+          <label htmlFor="password" className="text-sm font-medium">
+            <Bi zh="密码" en="Password" />
+          </label>
+          <Link href="/forgot-password" className="text-xs text-purple-700 underline">
+            <Bi zh="忘记密码？" en="Forgot password?" />
+          </Link>
+        </div>
         <div className="relative">
           <input
             id="password"
