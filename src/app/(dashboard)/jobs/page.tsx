@@ -10,6 +10,7 @@ import { JobsListClient } from "@/components/jobs-list-client";
 import { JobsDatePicker } from "@/components/jobs-date-picker";
 import { JobsAssigneeFilter } from "@/components/jobs-assignee-filter";
 import { Bi } from "@/components/bi";
+import { AutoCreateJobsButton } from "@/components/auto-create-jobs-button";
 
 function addMonths(monthStr: string, delta: number) {
   const [y, m] = monthStr.split("-").map(Number);
@@ -108,7 +109,7 @@ export default async function JobsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-semibold">
           <Bi zh="任务" en="Jobs" />
           {date ? (
@@ -121,12 +122,15 @@ export default async function JobsPage({
           ) : null}
         </h1>
         {isAdmin ? (
-          <Link
-            href="/jobs/new"
-            className="rounded-md bg-purple-700 hover:bg-purple-800 px-3 py-2 text-sm font-medium text-white"
-          >
-            + <Bi zh="新任务" en="New job" />
-          </Link>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {user.role === "boss" || user.role === "admin" ? <AutoCreateJobsButton /> : null}
+            <Link
+              href="/jobs/new"
+              className="rounded-md bg-purple-700 hover:bg-purple-800 px-3 py-2 text-sm font-medium text-white"
+            >
+              + <Bi zh="新任务" en="New job" />
+            </Link>
+          </div>
         ) : null}
       </div>
 

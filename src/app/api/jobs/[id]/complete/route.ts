@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { proxyNoteUpdate } from "@/lib/acting-as";
+import { rollForwardAfterComplete } from "@/lib/auto-jobs";
 import { db } from "@/db";
 import { jobs, jobTypes, users } from "@/db/schema";
 import { assertWithinCheckinWindow, jobEndInstant } from "@/lib/job-timing";
@@ -178,6 +179,9 @@ export async function POST(
       postLink: mergedPostLink,
     })
     .where(eq(jobs.id, id));
+
+  // Posting agents: a completion in one half-month opens the next half.
+  await rollForwardAfterComplete(id);
 
   return NextResponse.json({ ok: true });
 }
