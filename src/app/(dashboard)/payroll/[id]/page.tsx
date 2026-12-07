@@ -12,6 +12,7 @@ import { UnpayButton } from "@/components/unpay-button";
 import { ResendPayslipButton } from "@/components/resend-payslip-button";
 import { DeletePayrollButton } from "@/components/delete-payroll-button";
 import { Bi } from "@/components/bi";
+import { CopyCodeButton } from "@/components/copy-code-button";
 
 export default async function PayrollDetailPage({
   params,
@@ -42,7 +43,14 @@ export default async function PayrollDetailPage({
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <p className="text-xs text-neutral-400">{p.payrollCode}</p>
+        <div className="mb-1 flex flex-wrap items-center gap-2">
+          <CopyCodeButton code={p.payrollCode} />
+          {isAdmin ? (
+            <span className="text-xs text-neutral-500">
+              <Bi zh="转账时放在 Reference / Remark" en="Put this in the bank transfer reference" />
+            </span>
+          ) : null}
+        </div>
         <h1 className="text-lg font-semibold">
           <span className="text-sm font-normal text-neutral-400">
             {row.employee.staffId ?? row.employee.userCode}
