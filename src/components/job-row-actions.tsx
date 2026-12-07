@@ -124,7 +124,7 @@ export function JobRowActions({
                   type="button"
                   disabled={isPending}
                   onClick={() => {
-                    if (confirm("取消这个任务？")) call("POST", "/cancel");
+                    if (confirm(t("取消这个任务？", "Cancel this job?"))) call("POST", "/cancel");
                   }}
                   className={itemClass}
                 >
@@ -136,7 +136,7 @@ export function JobRowActions({
                   type="button"
                   disabled={isPending}
                   onClick={() => {
-                    if (confirm("重开这个任务？")) call("POST", "/reopen");
+                    if (confirm(t("重开这个任务？", "Reopen this job?"))) call("POST", "/reopen");
                   }}
                   className={itemClass}
                 >
@@ -159,7 +159,7 @@ export function JobRowActions({
                   type="button"
                   disabled={isPending}
                   onClick={() => {
-                    if (confirm("删除这个任务？此操作无法撤销。")) call("DELETE", "");
+                    if (confirm(t("删除这个任务？此操作无法撤销。", "Delete this job? This can't be undone."))) call("DELETE", "");
                   }}
                   className={`${itemClass} text-red-700 hover:bg-red-50`}
                 >

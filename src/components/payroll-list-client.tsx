@@ -9,6 +9,7 @@ import { Bi } from "@/components/bi";
 import { useLang } from "@/lib/use-lang";
 import { matchesQuery } from "@/lib/search";
 import { MobileCards, Pill } from "@/components/mobile-cards";
+import { payslipNet } from "@/lib/payslip-net";
 
 type Row = {
   id: string;
@@ -84,7 +85,7 @@ export function PayrollListClient({ rows, isAdmin }: { rows: Row[]; isAdmin: boo
       <MobileCards
         empty={<Bi zh="没有符合的工资单" en="No matching payslips" />}
         cards={filtered.map((r) => {
-          const net = Number(r.jobsPay) + Number(r.baseSalary) + Number(r.allowance) - Number(r.deduction);
+          const net = payslipNet(r);
           return {
             key: r.id,
             href: `/payroll/${r.id}`,
@@ -124,8 +125,7 @@ export function PayrollListClient({ rows, isAdmin }: { rows: Row[]; isAdmin: boo
           </thead>
           <tbody>
             {filtered.map((r) => {
-              const net =
-                Number(r.jobsPay) + Number(r.baseSalary) + Number(r.allowance) - Number(r.deduction);
+              const net = payslipNet(r);
               return (
                 <tr
                   key={r.id}
