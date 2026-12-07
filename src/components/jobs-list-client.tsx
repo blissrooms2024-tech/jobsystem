@@ -85,6 +85,18 @@ export function JobsListClient({
     setSelected(allFilteredSelected ? new Set() : new Set(filtered.map((r) => r.id)));
   };
 
+  const toggleDay = (dayRows: Row[]) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      const allOn = dayRows.every((r) => next.has(r.id));
+      for (const r of dayRows) {
+        if (allOn) next.delete(r.id);
+        else next.add(r.id);
+      }
+      return next;
+    });
+  };
+
   const toggleOne = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -155,6 +167,19 @@ export function JobsListClient({
             {selectMode ? <Bi zh="完成" en="Done" /> : <Bi zh="选择" en="Select" />}
           </button>
         ) : null}
+        {canDelete && selectMode ? (
+          <button
+            type="button"
+            onClick={toggleAll}
+            className="rounded-md border border-purple-200 px-2.5 py-1 text-sm text-purple-700 hover:bg-purple-50 sm:hidden"
+          >
+            {allFilteredSelected ? (
+              <Bi zh="取消全选" en="Unselect all" />
+            ) : (
+              <Bi zh={`全选 ${filtered.length}`} en={`Select all ${filtered.length}`} />
+            )}
+          </button>
+        ) : null}
         {canDelete && selected.size > 0 ? (
           <div className="flex items-center gap-2 text-sm">
             <span className="text-neutral-500">
@@ -187,8 +212,20 @@ export function JobsListClient({
           const missed = group.rows.filter((r) => r.status === "missed").length;
           return (
             <section key={group.date}>
-              <div className="mb-1 flex items-baseline justify-between px-0.5 text-xs text-neutral-500">
-                <span className="font-medium text-neutral-800">{dayLabel(group.date, lang)}</span>
+              <div className="mb-1 flex items-center justify-between px-0.5 text-xs text-neutral-500">
+                {selectMode ? (
+                  <label className="flex items-center gap-2 font-medium text-neutral-800">
+                    <input
+                      type="checkbox"
+                      checked={group.rows.every((r) => selected.has(r.id))}
+                      onChange={() => toggleDay(group.rows)}
+                      aria-label={t("全选这天", "Select this day")}
+                    />
+                    {dayLabel(group.date, lang)}
+                  </label>
+                ) : (
+                  <span className="font-medium text-neutral-800">{dayLabel(group.date, lang)}</span>
+                )}
                 <span>
                   {t(
                     `${group.rows.length}单 · ${done}完成${missed ? ` · ${missed} Missed` : ""}`,
