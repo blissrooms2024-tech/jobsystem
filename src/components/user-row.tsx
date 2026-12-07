@@ -49,7 +49,7 @@ export function UserRow({
       <td className="whitespace-nowrap px-3 py-1.5" data-zh="编号" data-en="ID">{staffId ?? "-"}</td>
       <td className="whitespace-nowrap px-3 py-1.5">{staffType ?? "-"}</td>
       <td className="whitespace-nowrap px-3 py-1.5" data-zh="📞" data-en="📞">{phone ?? "-"}</td>
-      <td className="stack-hide px-3 py-1.5">
+      <td className="px-3 py-1.5" data-zh="🏦" data-en="🏦">
         {bankName || bankAccount
           ? [bankName, bankAccount].filter(Boolean).join(" · ")
           : "-"}
