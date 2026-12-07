@@ -123,12 +123,12 @@ function StatCard({
     emerald: "bg-emerald-400",
   };
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-neutral-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+    <div className="group relative overflow-hidden rounded-xl border border-neutral-100 bg-white p-3 shadow-sm transition-shadow hover:shadow-md sm:p-5">
       <div className={`absolute inset-x-0 top-0 h-1 ${accent ? ACCENT[accent] : "bg-purple-400"}`} />
       <p className="text-xs font-medium tracking-wide text-neutral-400 uppercase">
         <Bi zh={labelZh} en={labelEn} />
       </p>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-neutral-900">{value}</p>
+      <p className="mt-1 text-xl font-semibold tracking-tight text-neutral-900 sm:mt-2 sm:text-3xl">{value}</p>
     </div>
   );
 }
@@ -144,9 +144,9 @@ export default async function DashboardHomePage({
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+        <h1 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
           <Bi zh="欢迎" en="Welcome" />, {user.name}
         </h1>
         <p className="mt-1 text-sm text-neutral-400">{today}</p>
@@ -166,7 +166,7 @@ export default async function DashboardHomePage({
 async function AdminOverview() {
   const stats = await getAdminStats();
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
       <StatCard labelZh="今日任务" labelEn="Today's jobs" value={stats.todayJobs} />
       <StatCard labelZh="待处理任务" labelEn="Open jobs" value={stats.openJobs} />
       <StatCard labelZh="打卡中" labelEn="In progress" value={stats.inProgressJobs} />
@@ -182,7 +182,7 @@ async function AdminOverview() {
 async function EmployeeOverview({ userId }: { userId: string }) {
   const stats = await getEmployeeStats(userId);
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
       <StatCard labelZh="本月已完成" labelEn="Completed (month)" value={stats.completed ?? 0} accent="emerald" />
       <StatCard labelZh="待完成" labelEn="Assigned" value={stats.assigned ?? 0} />
       <StatCard labelZh="错过" labelEn="Missed" value={stats.missed ?? 0} accent="red" />
@@ -211,15 +211,15 @@ async function ScopedStatsPanel({
         <Bi zh="按员工/日期查询" en="Employee & date lookup" />
       </h2>
 
-      <form className="flex flex-wrap items-end gap-3 text-sm" method="get">
-        <label className="space-y-1">
+      <form className="grid grid-cols-2 items-end gap-2 text-sm sm:flex sm:flex-wrap sm:gap-3" method="get">
+        <label className="col-span-2 space-y-1">
           <span className="block text-xs text-neutral-500">
             <Bi zh="员工" en="Employee" />
           </span>
           <select
             name="userId"
             defaultValue={searchParams.userId ?? ""}
-            className="rounded-md border border-neutral-300 px-2 py-1.5"
+            className="w-full rounded-md border border-neutral-300 px-2 py-1.5 sm:w-auto"
           >
             <option value="">
               <Bi zh="全部员工" en="All employees" />
@@ -239,7 +239,7 @@ async function ScopedStatsPanel({
             type="month"
             name="month"
             defaultValue={month}
-            className="rounded-md border border-neutral-300 px-2 py-1.5"
+            className="w-full rounded-md border border-neutral-300 px-2 py-1.5 sm:w-auto"
           />
         </label>
         <label className="space-y-1">
@@ -250,18 +250,18 @@ async function ScopedStatsPanel({
             type="date"
             name="date"
             defaultValue={searchParams.date ?? ""}
-            className="rounded-md border border-neutral-300 px-2 py-1.5"
+            className="w-full rounded-md border border-neutral-300 px-2 py-1.5 sm:w-auto"
           />
         </label>
         <button
           type="submit"
-          className="rounded-md bg-purple-700 hover:bg-purple-800 px-4 py-1.5 font-medium text-white"
+          className="col-span-2 rounded-md bg-purple-700 hover:bg-purple-800 px-4 py-1.5 font-medium text-white sm:col-span-1"
         >
           <Bi zh="查询" en="Search" />
         </button>
       </form>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
         <StatCard labelZh="已完成任务" labelEn="Completed jobs" value={stats.completed ?? 0} accent="emerald" />
         <StatCard labelZh="错过任务" labelEn="Missed jobs" value={stats.missed ?? 0} accent="red" />
         <StatCard labelZh="任务工资总额" labelEn="Job pay total" value={formatMoney(stats.completedPay)} />

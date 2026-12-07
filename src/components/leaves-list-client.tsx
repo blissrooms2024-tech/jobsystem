@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Bi } from "@/components/bi";
 import { useLang } from "@/lib/use-lang";
 import { matchesQuery } from "@/lib/search";
+import { MobileCards, Pill } from "@/components/mobile-cards";
 
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800",
@@ -66,7 +67,7 @@ export function LeavesListClient({ rows, isAdmin }: { rows: Row[]; isAdmin: bool
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("搜索员工姓名/类型...", "Search")}
-            className="w-64 rounded-md border border-neutral-300 px-3 py-1.5 text-sm"
+            className="w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm sm:w-64"
           />
         ) : null}
         <span className="text-sm text-neutral-500">
@@ -93,7 +94,31 @@ export function LeavesListClient({ rows, isAdmin }: { rows: Row[]; isAdmin: bool
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200">
+      <MobileCards
+        empty={<Bi zh="没有符合的请假记录" en="No matching leave requests" />}
+        cards={filtered.map((r) => ({
+          key: r.id,
+          href: `/leaves/${r.id}`,
+          title: isAdmin ? (
+            <>
+              <span className="font-normal text-neutral-400">{r.employeeStaffId ?? r.employeeUserCode}</span>{" "}
+              {r.employeeName}
+            </>
+          ) : (
+            r.type
+          ),
+          titleNote: isAdmin ? r.type : undefined,
+          badge: (
+            <Pill className={STATUS_STYLE[r.status]}>
+              <Bi zh={STATUS_LABEL[r.status].zh} en={STATUS_LABEL[r.status].en} />
+            </Pill>
+          ),
+          sub: r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`,
+          value: t(`${r.days} 天`, `${r.days} day(s)`),
+        }))}
+      />
+
+      <div className="hidden overflow-x-auto rounded-lg border border-neutral-200 sm:block">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="bg-neutral-50 text-neutral-500">
             <tr>

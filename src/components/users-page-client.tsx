@@ -42,13 +42,13 @@ export function UsersPageClient({ rows }: { rows: UserData[] }) {
         <h1 className="text-lg font-semibold">
           <Bi zh="员工" en="Users" />
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("搜索姓名/员工编号/电话...", "Search")}
-            className="w-56 rounded-md border border-neutral-300 px-3 py-1.5 text-sm"
+            className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-1.5 text-sm sm:w-56 sm:flex-none"
           />
           <span className="text-sm text-neutral-500">
             {search ? (
@@ -80,7 +80,7 @@ export function UsersPageClient({ rows }: { rows: UserData[] }) {
       ) : null}
 
       <div className="overflow-x-auto rounded-lg border border-neutral-200">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="stack-table w-full min-w-[640px] text-left text-sm">
           <thead className="bg-neutral-50 text-neutral-500">
             <tr>
               <th className="px-3 py-2"><Bi zh="姓名" en="Name" /></th>

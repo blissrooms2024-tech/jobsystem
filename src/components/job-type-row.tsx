@@ -114,8 +114,8 @@ export function JobTypeRow({
 
   return (
     <tr className="border-t border-neutral-100">
-      <td className="px-3 py-2">{typeName}</td>
-      <td className="px-3 py-2">{formatMoney(pay)}</td>
+      <td className="px-3 py-2 font-medium sm:font-normal">{typeName}</td>
+      <td className="px-3 py-2" data-zh="单价" data-en="Pay">{formatMoney(pay)}</td>
       <td className="px-3 py-2">
         <button
           type="button"
@@ -139,7 +139,7 @@ export function JobTypeRow({
           <Bi zh={active ? "启用中" : "已停用"} en={active ? "Active" : "Inactive"} />
         </button>
       </td>
-      <td className="px-3 py-2">
+      <td className="px-3 py-2" data-zh="链接" data-en="Link">
         <button
           type="button"
           disabled={isPending}

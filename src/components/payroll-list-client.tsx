@@ -8,6 +8,7 @@ import { DeletePayrollButton } from "@/components/delete-payroll-button";
 import { Bi } from "@/components/bi";
 import { useLang } from "@/lib/use-lang";
 import { matchesQuery } from "@/lib/search";
+import { MobileCards, Pill } from "@/components/mobile-cards";
 
 type Row = {
   id: string;
@@ -57,7 +58,7 @@ export function PayrollListClient({ rows, isAdmin }: { rows: Row[]; isAdmin: boo
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("搜索员工姓名...", "Search employee")}
-          className="w-56 rounded-md border border-neutral-300 px-3 py-1.5 text-sm"
+          className="w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm sm:w-56"
         />
         <span className="text-sm text-neutral-500">
           {search || month ? (
@@ -80,7 +81,36 @@ export function PayrollListClient({ rows, isAdmin }: { rows: Row[]; isAdmin: boo
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200">
+      <MobileCards
+        empty={<Bi zh="没有符合的工资单" en="No matching payslips" />}
+        cards={filtered.map((r) => {
+          const net = Number(r.jobsPay) + Number(r.baseSalary) + Number(r.allowance) - Number(r.deduction);
+          return {
+            key: r.id,
+            href: `/payroll/${r.id}`,
+            title: (
+              <>
+                <span className="font-normal text-neutral-400">{r.employeeStaffId ?? r.employeeUserCode}</span>{" "}
+                {r.employeeName}
+              </>
+            ),
+            badge: (
+              <Pill className={r.status === "paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}>
+                <Bi zh={r.status === "paid" ? "已发放" : "草稿"} en={r.status === "paid" ? "Paid" : "Draft"} />
+              </Pill>
+            ),
+            sub: (
+              <>
+                {r.payrollCode} · {r.periodStart.slice(5)} ~ {r.periodEnd.slice(5)}
+              </>
+            ),
+            value: <span className="font-medium">{formatMoney(net)}</span>,
+            actions: isAdmin && r.status === "draft" ? <DeletePayrollButton payrollId={r.id} /> : undefined,
+          };
+        })}
+      />
+
+      <div className="hidden overflow-x-auto rounded-lg border border-neutral-200 sm:block">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-neutral-50 text-neutral-500">
             <tr>
