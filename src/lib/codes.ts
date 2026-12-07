@@ -1,16 +1,5 @@
-function randomDigits(n: number) {
-  return Math.floor(Math.random() * 10 ** n)
-    .toString()
-    .padStart(n, "0");
-}
-
-/** J20260707-8919 style code, matching the legacy sheet's job IDs. */
-export function generateJobCode(schedDate: Date) {
-  const y = schedDate.getFullYear();
-  const m = String(schedDate.getMonth() + 1).padStart(2, "0");
-  const d = String(schedDate.getDate()).padStart(2, "0");
-  return `J${y}${m}${d}-${randomDigits(4)}`;
-}
+// Job codes (J20260707-8919) are handed out by src/lib/job-codes.ts, which
+// makes sure they never repeat.
 
 /**
  * SL0001 style sequential code. `nextSeq` is the next free integer sequence
