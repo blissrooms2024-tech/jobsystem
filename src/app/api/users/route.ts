@@ -8,11 +8,12 @@ import { generateTempPassword } from "@/lib/passwords";
 import { nextUserCode } from "@/lib/user-code";
 import { sendMail } from "@/lib/mailer";
 import { welcomeEmailHtml } from "@/lib/welcome-email";
+import { USERNAME_TAKEN_ERROR, usernameTaken } from "@/lib/usernames";
 
 const bodySchema = z.object({
   name: z.string().min(1),
   staffId: z.string().optional(),
-  username: z.string().min(3),
+  username: z.string().trim().min(3).max(100),
   email: z.string().email("请填写有效邮箱 Please enter a valid email"),
   role: z.enum(["boss", "admin", "supervisor", "employee"]),
   staffType: z.string().optional(),
@@ -33,6 +34,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
   const data = parsed.data;
+  if (await usernameTaken(data.username)) {
+    return NextResponse.json({ error: USERNAME_TAKEN_ERROR }, { status: 409 });
+  }
 
   const tempPassword = generateTempPassword();
   const passwordHash = await bcrypt.hash(tempPassword, 12);

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -9,6 +8,7 @@ import { nextUserCode } from "@/lib/user-code";
 import { sendMail } from "@/lib/mailer";
 import { appUrl } from "@/lib/app-url";
 import { ADMIN_NOTIFY_EMAIL } from "@/lib/admin-notify";
+import { USERNAME_TAKEN_ERROR, usernameTaken } from "@/lib/usernames";
 
 const bodySchema = z.object({
   name: z.string().min(1, "请填写姓名 Please enter your name"),
@@ -34,16 +34,8 @@ export async function POST(request: Request) {
   }
   const data = parsed.data;
 
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.username, data.username))
-    .limit(1);
-  if (existing) {
-    return NextResponse.json(
-      { error: "用户名已被使用 That username is already taken" },
-      { status: 409 },
-    );
+  if (await usernameTaken(data.username)) {
+    return NextResponse.json({ error: USERNAME_TAKEN_ERROR }, { status: 409 });
   }
 
   // Never shown to anyone — just satisfies the NOT NULL column until an
