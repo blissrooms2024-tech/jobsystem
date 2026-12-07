@@ -24,12 +24,20 @@ import { normalizeProject } from "@/lib/job-projects";
 // The copy keeps title, type, project, unit, times and description; pay is
 // the job type's current pay; notes and links start empty.
 
-export const CATCH_UP_DAYS = 31;
-
 function addDaysISO(d: string, n: number): string {
   const x = new Date(`${d}T00:00:00Z`);
   x.setUTCDate(x.getUTCDate() + n);
   return x.toISOString().slice(0, 10);
+}
+
+/** First day of the half-month before the one `d` falls in. */
+export function previousHalfStart(d: string): string {
+  const [y, m, day] = d.split("-").map(Number);
+  const ym = `${y}-${String(m).padStart(2, "0")}`;
+  if (day >= 16) return `${ym}-01`;
+  const py = m === 1 ? y - 1 : y;
+  const pm = m === 1 ? 12 : m - 1;
+  return `${py}-${String(pm).padStart(2, "0")}-16`;
 }
 
 type JobRow = typeof jobs.$inferSelect;
@@ -175,7 +183,7 @@ export async function rollForwardAfterComplete(jobId: string): Promise<void> {
  */
 export async function rollForwardRecent(): Promise<RollResult & { from: string; to: string }> {
   const today = myToday();
-  const from = addDaysISO(today, -CATCH_UP_DAYS);
+  const from = previousHalfStart(today);
   const done = await db
     .select()
     .from(jobs)

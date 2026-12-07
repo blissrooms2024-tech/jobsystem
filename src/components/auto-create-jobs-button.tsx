@@ -38,8 +38,8 @@ export function AutoCreateJobsButton() {
             }
             setMsg(
               t(
-                `开了 ${data.halvesOpened} 个任务，共 ${data.created} 张单${data.alreadyThere ? `；${data.alreadyThere} 个任务本来就有单` : ""}`,
-                `Opened ${data.halvesOpened} task(s), ${data.created} job(s)${data.alreadyThere ? `; ${data.alreadyThere} already had jobs` : ""}`,
+                `开了 ${data.halvesOpened} 个任务，共 ${data.created} 张单；${data.alreadyThere} 个任务本来就有单`,
+                `Opened ${data.halvesOpened} task(s), ${data.created} job(s); ${data.alreadyThere} task(s) already had jobs`,
               ),
             );
             router.refresh();
