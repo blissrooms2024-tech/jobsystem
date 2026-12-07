@@ -6,6 +6,7 @@ import { payroll, users } from "@/db/schema";
 import { formatMoney } from "@/lib/utils";
 import { PayrollListClient } from "@/components/payroll-list-client";
 import { Bi } from "@/components/bi";
+import { BackButton } from "@/components/back-button";
 
 export default async function PayrollListPage() {
   const session = await auth();
@@ -47,6 +48,7 @@ export default async function PayrollListPage() {
 
   return (
     <div className="space-y-6">
+      <BackButton fallbackHref="/" />
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold">
           <Bi zh="工资" en="Payroll" />
