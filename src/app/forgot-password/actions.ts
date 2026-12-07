@@ -34,14 +34,18 @@ export async function requestPasswordReset(formData: FormData): Promise<{ done: 
   if (!raw) return { error: "请输入用户名或 Email Please enter your username or email" };
 
   const lower = raw.toLowerCase();
-  const [user] = await db
+  const matches = await db
     .select()
     .from(users)
     .where(sql`lower(${users.username}) = ${lower} or lower(${users.email}) = ${lower}`)
-    .limit(1);
+    .limit(10);
+  // A username match is that one person. Otherwise it's an email, which
+  // several accounts may share: each of them gets its own reset link.
+  const byUsername = matches.filter((u) => u.username.toLowerCase() === lower);
+  const targets = (byUsername.length > 0 ? byUsername : matches).filter((u) => u.active);
 
-  if (user && user.active) {
-    const base = await siteUrl();
+  const base = targets.length > 0 ? await siteUrl() : "";
+  for (const user of targets) {
     try {
       if (user.email) {
         const link = `${base}/reset-password?token=${encodeURIComponent(createResetToken(user.id, user.passwordHash))}`;
@@ -70,7 +74,7 @@ export async function requestPasswordReset(formData: FormData): Promise<{ done: 
             html: `
               <p><strong>${esc(user.name)}</strong>（${esc(user.staffId ?? user.userCode ?? user.username)}，用户名 ${esc(user.username)}）忘记密码了，但户口没有登记 email。</p>
               <p>${esc(user.name)} forgot their password but has no email on file.</p>
-              <p>请到「员工 Users」找他，按「重设密码 Reset password」，再把临时密码发给他。<br/>
+              <p>请到「员工 Users」找这位员工，按「重设密码 Reset password」，再把临时密码发给对方。<br/>
               Please open Users, press Reset password, and send them the temporary password.</p>
               ${base ? `<p><a href="${base}/users">${base}/users</a></p>` : ""}
             `,

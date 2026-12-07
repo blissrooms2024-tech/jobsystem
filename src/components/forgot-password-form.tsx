@@ -63,6 +63,9 @@ export function ForgotPasswordForm() {
           name="identifier"
           required
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-purple-500"
         />
       </div>
