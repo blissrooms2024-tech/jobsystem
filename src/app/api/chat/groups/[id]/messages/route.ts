@@ -61,14 +61,15 @@ export async function GET(
     senderName: m.senderName,
   }));
 
-  // "Online" is just "seen in the last 60s" via the periodic presence
-  // heartbeat — good enough for a small team, no websocket session tracking.
-  const oneMinuteAgo = new Date(Date.now() - 60_000);
+  // "Online" is just "seen in the last 2 minutes" via the presence heartbeat
+  // (once a minute while the app is on screen, none while hidden) — good
+  // enough for a small team, no websocket session tracking.
+  const onlineSince = new Date(Date.now() - 120_000);
   const onlineRows = await db
     .select({ id: users.id })
     .from(chatGroupMembers)
     .innerJoin(users, eq(chatGroupMembers.userId, users.id))
-    .where(and(eq(chatGroupMembers.groupId, id), gt(users.lastSeenAt, oneMinuteAgo)));
+    .where(and(eq(chatGroupMembers.groupId, id), gt(users.lastSeenAt, onlineSince)));
 
   // Viewing the group (i.e. fetching its messages) counts as reading it.
   await db

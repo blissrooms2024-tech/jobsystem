@@ -4,8 +4,8 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 
-// Called periodically by a client heartbeat while the app is open. "Online"
-// elsewhere in the app is just "lastSeenAt within the last minute" — no
+// Called by the client heartbeat once a minute while the app is on screen. "Online"
+// elsewhere in the app is just "lastSeenAt within the last 2 minutes" — no
 // websocket/session tracking needed for a presence indicator this simple.
 export async function POST() {
   const session = await auth();
