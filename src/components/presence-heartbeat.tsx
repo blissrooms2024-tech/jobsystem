@@ -1,19 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useVisiblePoll } from "@/lib/use-visible-poll";
 
-const HEARTBEAT_MS = 20000;
+/** Once a minute while the app is on screen. */
+const HEARTBEAT_MS = 60_000;
 
-/** Mounted once in the dashboard shell — periodically marks this user "online" for chat presence. */
+/**
+ * Mounted once in the dashboard shell — marks this user "online" for chat presence while they are
+ * actually looking at the app. Hidden (phone locked, another app or tab) → no pings, so "online"
+ * and the 7-day inactivity sweep (lib/reminders.ts) mean someone really opened the app.
+ */
 export function PresenceHeartbeat() {
-  useEffect(() => {
-    const ping = () => {
-      fetch("/api/presence", { method: "POST" }).catch(() => {});
-    };
-    ping();
-    const interval = setInterval(ping, HEARTBEAT_MS);
-    return () => clearInterval(interval);
-  }, []);
-
+  useVisiblePoll(() => fetch("/api/presence", { method: "POST" }).catch(() => {}), HEARTBEAT_MS, null);
   return null;
 }

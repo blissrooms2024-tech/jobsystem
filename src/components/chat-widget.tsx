@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MessageCircle, X } from "lucide-react";
 import { ChatRoom } from "@/components/chat-room";
 import { Bi } from "@/components/bi";
 import { useUnreadCount } from "@/lib/use-unread";
 import { useLang } from "@/lib/use-lang";
+import { useVisiblePoll } from "@/lib/use-visible-poll";
 
 type GroupSummary = {
   id: string;
@@ -22,7 +23,7 @@ type ConversationData = {
   initialMessages: Parameters<typeof ChatRoom>[0]["initialMessages"];
 };
 
-const LIST_POLL_MS = 15000;
+const LIST_POLL_MS = 60_000;
 
 /**
  * Facebook-Messenger-style floating chat launcher — desktop only (hidden
@@ -40,18 +41,17 @@ export function ChatWidget({ currentUserId }: { currentUserId: string }) {
   const [conversation, setConversation] = useState<ConversationData | null>(null);
   const [loadingConversation, setLoadingConversation] = useState(false);
 
-  useEffect(() => {
-    if (!open || activeGroupId) return;
-    const poll = async () => {
+  useVisiblePoll(
+    async () => {
       const res = await fetch("/api/chat/groups");
       if (!res.ok) return;
       const data = await res.json();
       setGroups(data.groups ?? []);
-    };
-    poll();
-    const interval = setInterval(poll, LIST_POLL_MS);
-    return () => clearInterval(interval);
-  }, [open, activeGroupId]);
+    },
+    LIST_POLL_MS,
+    null,
+    { enabled: open && !activeGroupId }
+  );
 
   const openGroup = async (groupId: string) => {
     setActiveGroupId(groupId);

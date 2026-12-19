@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { Camera, Check, Copy, Eraser, Forward, Mic, Send, Smile, Trash2, X } from "lucide-react";
 import { Bi } from "@/components/bi";
+import { useVisiblePoll } from "@/lib/use-visible-poll";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/use-lang";
 import { matchesQuery } from "@/lib/search";
@@ -143,18 +144,20 @@ export function ChatRoom({
   }, [messages, now, isGroupAdmin, currentUserId]);
   const canDeleteSelection = selectionMode && Array.from(selectedIds).every((id) => deletableIds.has(id));
 
-  useEffect(() => {
-    const poll = async () => {
+  // Every 4 s while the room is on screen; nothing while hidden. Fetching the messages also marks
+  // them read, so a room left open in the background no longer "reads" messages nobody saw.
+  useVisiblePoll(
+    async () => {
       const res = await fetch(`/api/chat/groups/${groupId}/messages`);
       if (!res.ok) return;
       const data = await res.json();
       setMessages(data.messages);
       if (typeof data.onlineCount === "number") setOnlineCount(data.onlineCount);
-    };
-    poll();
-    const interval = setInterval(poll, POLL_MS);
-    return () => clearInterval(interval);
-  }, [groupId]);
+    },
+    POLL_MS,
+    null,
+    { resetKey: groupId }
+  );
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
